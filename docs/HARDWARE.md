@@ -124,6 +124,8 @@
 | Dimension bo TEL0149 | `assets/hardware/TEL0149_gravity-in100-ble-sensor-data-broadcasting-module_dimension_V1.0.pdf` | Đã tải (2026-10-26) |
 | Wiki chính + thông số | [wiki.dfrobot.com/tel0149](https://wiki.dfrobot.com/tel0149/) | Đã tra (2026-10-26) |
 | Hướng dẫn cấu hình + Burn | [wiki.dfrobot.com/tel0149/docs/22130](https://wiki.dfrobot.com/tel0149/docs/22130) | Đã tra (2026-10-26) |
+| Ghi chú tóm tắt từ datasheet | `assets/hardware/TEL0149_ghi_chu_datasheet.md` | Có sẵn |
+| Nguồn tài liệu đầy đủ | `assets/hardware/TEL0149_nguon_tai_lieu.md` | Có sẵn |
 
 ---
 
@@ -157,5 +159,3 @@
 | `minConsecutive` | 3 lần | Phải đồng thuận liên tiếp trước khi kết luận (Cần xác nhận) |
 
 Sau khi đo, chạy `node tools/suggest-thresholds.mjs bench/measurements/<file>.csv` để xem đề xuất ngưỡng.
-| Ghi chú tóm tắt từ datasheet | `assets/hardware/TEL0149_ghi_chu_datasheet.md` | Có sẵn |
-| Nguồn tài liệu đầy đủ | `assets/hardware/TEL0149_nguon_tai_lieu.md` | Có sẵn |

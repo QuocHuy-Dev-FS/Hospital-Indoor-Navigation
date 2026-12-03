@@ -1,6 +1,6 @@
 # Hospital Indoor Navigation – Bệnh viện Quân y 7A
 
-> Tên tạm. Trạng thái: **khung dự án và tài liệu (chưa có code tính năng).**
+> Tên tạm. Trạng thái: **web prototype (Vite + Three.js) với dữ liệu mẫu; vị trí hiện giả lập hoặc qua cầu nối, BLE trên điện thoại chưa hoàn thành.**
 
 ## 1. Giới thiệu và mục tiêu
 

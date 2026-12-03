@@ -250,7 +250,7 @@ Chỉ làm **phase hiện tại**. Không chuyển phase khi chưa đạt DoD. C
 11. **[CP-SAMPLE3D – 2026-10-23]** `DATA_MODEL.md` liệt kê `type` ∈ clinic|lab|xray|cashier|pharmacy|wc|elevator|stairs|entrance|info|other. Pipeline spike cần `office` (Phòng Trưởng ban, Hành chính, Điều hành, Kỹ thuật) và `storage` (Kho) – hiện gán `other`. Đề xuất bổ sung vào danh mục tại Phase 3 khi chốt schema. **Cần bệnh viện xác nhận danh mục loại phòng đầy đủ.**
 12. **[CP-HARDWARE-DOCS – 2026-10-26]** SKU thực tế của bo beacon: TEL0149 hay khác? Đối chiếu mã in trên bo/hộp.
 13. **[CP-HARDWARE-DOCS – 2026-10-26]** Số lượng beacon cần so với số phòng bệnh viện: đủ ngân sách không?
-14. **[CP-HARDWARE-DOCS – 2026-10-26]** Có iPhone để thử nghiệm và triển khai không?
+14. **[CP-HARDWARE-DOCS – 2026-10-26]** Có iPhone để thử nghiệm và triển khai không? (cập nhật 2026-11-27: yêu cầu hỗ trợ cả iPhone và Android; có máy thử hay không vẫn Cần xác nhận)
 15. **[CP-HARDWARE-DOCS – 2026-10-26]** Vị trí xuất phát khi người dùng chưa gần phòng nào (không có beacon xung quanh): cần phương án thủ công.
 16. **[CP-HARDWARE-DOCS – 2026-10-26]** Phân biệt phòng liền kề: tín hiệu beacon có đủ để app không nhầm phòng kề? Cần bench test với 2 bo đặt gần nhau.
 17. **[CP-HARDWARE-DOCS – 2026-10-26]** Cách cấp nguồn/pin cho beacon khi gắn tường: pin, USB hay nguồn điện lưới? Ai thay pin?
