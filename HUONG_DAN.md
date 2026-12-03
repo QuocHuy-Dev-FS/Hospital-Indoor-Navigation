@@ -297,11 +297,26 @@ Lưu bảng này vào `data/` hoặc ghi vào `docs/HARDWARE.md` mục "Chưa x�
 5. Nhãn **"Vị trí từ máy quét (demo)"** hiện trong trạng thái vị trí.
 6. Nếu quá 15 giây không có dữ liệu → banner **"Mất tín hiệu – chọn mốc thủ công"**.
 
+**Lưu ý khi chạy với beacon thật (cập nhật 2026-11-25):**
+
+- Chạy **MỘT** server duy nhất bằng `npm run dev:lan` (không chạy thêm `npm run dev`). Hai server cùng giữ cổng 5173 sẽ có hai kho mã ghép cặp riêng, điện thoại sẽ báo `code-not-found` hoặc kẹt "Đang kết nối với máy quét…".
+- Laptop mở `http://localhost:5173/scan/`; điện thoại (cùng Wi-Fi) mở link **"Network:"** do `npm run dev:lan` in ra.
+- Nút **Bắt đầu quét** (Web Bluetooth trên Chrome/Edge máy tính) cần bật cờ `chrome://flags/#enable-experimental-web-platform-features` rồi khởi động lại trình duyệt. Nút **Kết nối cầu nối BLE** không cần cờ này, nhưng cần `bridge.py` đang chạy.
+- Windows chỉ thu khoảng 0,2 gói BLE/giây, nên laptop có thể mất **15–30 giây** mới hiện phòng (cần 3 mẫu liên tiếp cùng phòng).
+- Mã ghép cặp chỉ nằm trong RAM của Vite: khởi động lại Vite thì phải bấm **Kết nối cầu nối BLE** để lấy mã mới.
+- `scan/index.html` ưu tiên `data/beacon-map.local.json` (UUID thật, không vào Git; `roomId` phải có trong `data/rooms.json`), chỉ khi không có mới dùng `data/beacon-map.json` (placeholder).
+
 ### D. Chế độ mock (?mock=1)
 
 1. Thêm `?mock=1` vào URL bản đồ: `http://<LAN-IP>:5173/?mock=1`.
 2. Tìm đường bất kỳ → bấm **Tìm đường đi** → chế độ mock tự chạy.
 3. Nhãn **MOCK** đỏ hiện góc trên, marker di chuyển qua từng node trên tuyến mỗi 3 giây.
+
+**Trên điện thoại (thu hẹp ≤700 px, "Khám phá bản đồ 3D") — chấm tự đi mượt (demo):**
+- Chọn điểm xuất phát (tay hoặc `?mock=1`) và điểm đến → **Bắt đầu dẫn đường**: chấm "Bạn ở đây" tự trượt dần dọc tuyến, số mét còn lại giảm liên tục. Không còn nút "Đã tới mốc này".
+- Nút **Tạm dừng / Tiếp tục** đổi chấm giữa chạy và đứng; tuyến đa tầng thì chấm dừng khoảng 1,5 giây ở cầu thang rồi sang tầng mới; tới nơi hiện "Bạn đã đến nơi" và nút **Đi lại**.
+- Chỉ áp dụng cho vị trí demo (chọn tay/mock). Khi có vị trí từ beacon thật thì chấm theo beacon, không tự đi. Bật "giảm chuyển động" của hệ điều hành thì chấm không tự đi (bấm Tiếp tục để chạy).
+- Chưa thử trên điện thoại thật; xem `docs/agent-runs/2026-11-25-1525-demo-di-chuyen-muot.md`.
 
 ### E. Kiểm thử URL ?from= và xử lý lỗi
 

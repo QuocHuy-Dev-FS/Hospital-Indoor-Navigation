@@ -152,6 +152,17 @@ Giới hạn:
 - HTTPS cho dev chưa được cài đặt; đây là câu hỏi mở cần bàn ở Claude Chat.
 - Vị trí người dùng chỉ nằm trong bộ nhớ trang, không lưu, không gửi, không đưa vào URL.
 
+### Bản thử nghiệm mốc QR trên iPhone
+
+Chạy `npm run build` rồi `npm run preview` để thử bản production. Khi deploy lên Vercel, chọn preset **Vite**, đặt **Build Command** là `npm run build` và **Output Directory** là `dist`. Bản build đi kèm dữ liệu mẫu và font của repo. Ảnh local bị Git bỏ qua và cấu hình beacon thật nằm ngoài bản build. Nếu phát hành qua Git, snapshot cần có `src/nav/route_walk.js` cùng các thay đổi đang dùng trong `src/main.js`, `index.html` và các file liên quan.
+
+1. Chạy `node tools/gen_qr_links.mjs https://<hostname>` để tạo danh sách URL tại `tools/out/qr_links.html`. Tạo QR từ các link `/?at=<roomId>` của mốc được phép công khai ở ba tầng hiển thị (`F1`–`F3`). Đặt mỗi QR tại đúng mốc tương ứng khi thử thực địa.
+2. Trên iPhone, dùng Camera hoặc Code Scanner để mở QR. Kiểm tra bản đồ 3D mở đúng tầng, chấm hiện **Mốc đã xác nhận** và phòng đó được điền làm điểm xuất phát khi chọn điểm đến. Khi link sai hoặc dùng bản đồ 2D, hãy chọn điểm xuất phát thủ công.
+3. Thử riêng khi mở từ Home Screen. Trong Safari, chọn **Add to Home Screen** và bật **Open as Web App** nếu iOS hiển thị tùy chọn này. Khi mở qua biểu tượng, chọn **Khám phá bản đồ 3D** → **Vị trí của tôi**, rồi tìm tên hoặc mã mốc. Camera có thể mở link QR trong Safari ở phiên riêng. Trên iOS trước 26, biểu tượng có thể mở Safari.
+4. Khi dẫn đường, chọn **Đặt lại điểm đứng** để xác nhận mốc mới và tính lại tuyến. Chấm giữ ở mốc đã xác nhận và chỉ báo đến nơi sau khi chọn mốc đích. Dùng `?mock=1` trên bản production nếu muốn thử hoạt ảnh demo.
+
+QR chứa mã mốc tĩnh. Việc chọn mốc trong ứng dụng chỉ cập nhật phiên đang mở. Bản thử nghiệm dùng dữ liệu mẫu và chưa đo vị trí khi người dùng đi bộ.
+
 ## 5. Cách làm việc
 
 Dự án dùng hai môi trường tách vai: **Claude Chat** (lập kế hoạch, soạn prompt) và **Claude Code trong Antigravity** (thực thi). Xem [docs/WORKFLOW.md](docs/WORKFLOW.md) và [CLAUDE.md](CLAUDE.md). Lộ trình: [ROADMAP.md](ROADMAP.md).

@@ -1,5 +1,113 @@
 # HANDOVER
 
+## CP-PDR-PROTOTYPE (2026-11-27) — Prototype định vị theo bước chân từ mốc đã chọn
+
+### Đã làm
+- Bật prototype bằng `?pdr=1` trên bản đồ 3D mobile. Chọn mốc QR/phòng, căn hướng bằng mốc kế tiếp cùng tầng và hiệu chỉnh độ dài bước. Chấm ước lượng tiến theo bước/cảm biến hướng, có thể rẽ hoặc quay đầu; nhánh mơ hồ thì giữ điểm. Trạng thái chỉ ở RAM và tách tiến độ tuyến. Mock vẫn được ưu tiên khi có `?mock=1`.
+- Mã: `src/positioning/pdr.js`, `src/positioning/pdr_motion.js`, `tests/pdr.test.mjs`; tích hợp cục bộ vào `src/main.js`, `index.html`. Theo dõi tiếp tục ở S2/S3 và có nút dừng tại hai màn này.
+- Báo cáo: `docs/agent-runs/2026-11-27-1523-trien-khai-pdr.md`. Prompt: `docs/prompts/2026-11-27-trien-khai-pdr-thu-nghiem.md`.
+
+### Kiểm chứng
+- `node --check` bốn JS đạt; `node --test tests/pdr.test.mjs` 13/13; `npm test` 197/197; `npm run validate` 0 lỗi + 1 cảnh báo đồ thị có sẵn về 27 node; `npm run build` thành công với cảnh báo bundle chính >500 kB; `git diff --check` đạt. Preview viewport 390×844 với mẫu cảm biến tổng hợp xác nhận marker di chuyển thẳng/rẽ, nhãn, dừng và đặt lại mốc. Verifier ĐẠT, reviewer Không còn Chặn.
+
+### Việc cần kiểm tra trên điện thoại thật
+- Thử iPhone Safari và Home Screen, Android Chrome qua HTTPS. Dùng hành lang đã đo dài 10–20 m có góc rẽ, hiệu chỉnh bước trên đoạn riêng rồi ghi sai số/độ trễ trên đường kiểm định. Chưa xác nhận sai số hay tương thích phần cứng.
+- Phase giữ nguyên Chuẩn bị → chờ Phase 0. Không cài dependency, sửa cấu hình beacon, commit, push hoặc deploy.
+
+## CP-DEMO-WALK (2026-11-25) — Demo điện thoại: chấm "Bạn ở đây" tự đi mượt từ điểm xuất phát tới điểm đến
+
+### Đã làm
+- Ở mobile S3 (≤700 px, "Khám phá bản đồ 3D"), vị trí demo (chọn tay hoặc `?mock=1`) giờ tự trượt dọc tuyến thay cho nút "Đã tới mốc này" và mock nhảy từng phòng. Có Tạm dừng/Tiếp tục, dừng ~1,5 s ở cầu thang khi đổi tầng, "Bạn đã đến nơi" + "Đi lại". Chi tiết, số liệu và bằng chứng: PROJECT_STATUS.md (CP-DEMO-WALK); báo cáo `docs/agent-runs/2026-11-25-1525-demo-di-chuyen-muot.md`; prompt `docs/prompts/2026-11-25-demo-di-chuyen-muot.md`.
+- Mã mới: `src/nav/route_walk.js` + `tests/route_walk.test.mjs`; sửa `src/main.js`, `index.html`, `package.json` (`scripts.test`), `HUONG_DAN.md` 12.D. Verifier ĐẠT (`npm test` 197/197, build, validate); reviewer không có "Chặn".
+
+### Việc cần người dùng (tự kiểm, chưa làm trên thiết bị thật)
+1. `npm run dev:lan` (chỉ MỘT server), mở link **"Network:"** trên điện thoại hoặc thu hẹp trình duyệt ≤700 px; thêm `?mock=1` hoặc chọn điểm xuất phát tay.
+2. Chọn phòng đích → "Bắt đầu dẫn đường": chấm phải trượt dần, số mét còn lại giảm liên tục.
+3. Bấm Tạm dừng/Tiếp tục; tuyến đa tầng: chấm dừng ~1,5 s ở cầu thang rồi sang tầng mới.
+4. Tới nơi: "Bạn đã đến nơi" → "Đi lại" chạy lại từ đầu. Nếu chấm giật hay đứng yên, ghi lại thiết bị/trình duyệt và mang về Chat.
+
+### Giới hạn / Cần xác nhận
+- Chưa thử trên điện thoại thật và chưa thử `prefers-reduced-motion`. Lần chạy trình duyệt của đội dùng shim `requestAnimationFrame` vì pane bị ẩn (giới hạn môi trường).
+- Vị trí thật chen ngang lúc đang đi: chỉ kiểm bằng test tĩnh + đọc mã (walker chỉ chạy khi không có vị trí beacon; beacon thắng).
+- Vị trí thật có độ tin cậy thấp không còn cách bấm tay qua mốc (đã bỏ nút). Camera có thể lệch ≈ 0,28 s sau tween bay (thẩm mỹ).
+- Ba đề xuất phạm vi chưa được chủ dự án trả lời riêng; đang dùng đề xuất mặc định.
+- `tests/scan_beacon_map.test.mjs` vẫn chưa nằm trong `npm test` (việc có sẵn).
+
+### Cần mang về Claude Chat
+- Xác nhận chính thức: chỉ vị trí demo; tự đi + Tạm dừng; tốc độ 2–8 m/s (~30 s) và dừng 1,5 s khi đổi tầng; bỏ nút "Đã tới mốc này".
+- Vị trí thật độ tin cậy thấp có cần nút bấm tay qua mốc không; có đưa `tests/scan_beacon_map.test.mjs` vào `npm test` không. Phase dự án không đổi.
+
+## CP-DEMO-SCAN-BRIDGE (2026-11-25) — Demo `/scan/` → cầu nối BLE → điện thoại đã sẵn sàng (chờ bước tay)
+
+### Đã làm
+- Sửa nguyên nhân demo lỗi: gom về MỘT server `npm run dev:lan` (hai Vite trước đó làm tách kho mã ghép cặp); `scan/index.html` dùng `loadBeaconMap` chung (ưu tiên `beacon-map.local.json`); `roomId` F1_B01 trong `data/beacon-map.local.json` đổi `F1_R101` → `F1_R001` (có trong `rooms.json`). Thêm `tests/scan_beacon_map.test.mjs`, khối hướng dẫn trong `HUONG_DAN.md` 12.C. Chi tiết, số liệu và bằng chứng: PROJECT_STATUS.md (CP-DEMO-SCAN-BRIDGE). Prompt: `docs/prompts/2026-11-25-demo-scan-cau-noi-ble-dev-lan.md`.
+- Verifier ĐẠT (`npm test` 174/174, test mới 6/6, validate, build, relay/LAN/403); reviewer SẠCH.
+
+### Việc cần người dùng (demo)
+1. Giữ nguyên: cửa sổ PowerShell đang chạy `npm run dev:lan` và cửa sổ bridge; beacon cắm nguồn gần laptop; KHÔNG chạy thêm `npm run dev` (sẽ tách lại kho mã). Hai cửa sổ PowerShell cũ rảnh có thể đóng.
+2. Laptop: mở `http://localhost:5173/scan/` → "Kết nối cầu nối BLE" → đọc mã 6 số → chờ 15–30 giây tới khi hiện tên phòng.
+3. Điện thoại (cùng Wi-Fi): mở link **"Network:"** do `npm run dev:lan` in ra → bản đồ → "Vị trí của bạn" → "Cầu nối máy quét BLE (demo)" → nhập mã → "Kết nối". Kỳ vọng "Vị trí từ máy quét (demo): Phòng chưa đặt tên F1-1".
+4. Nút "Bắt đầu quét" (Web Bluetooth): bật `chrome://flags/#enable-experimental-web-platform-features`, khởi động lại Chrome, cấp quyền Bluetooth; nếu chưa bật cờ sẽ báo "Quét thất bại".
+5. Nếu Vite khởi động lại, mã ghép cặp mất: bấm lại "Kết nối cầu nối BLE" để lấy mã mới. Mất nguồn beacon thì mất Run in RAM: nạp lại theo HUONG_DAN mục 8.
+
+### Giới hạn / Cần xác nhận
+- Chưa thử trên điện thoại thật; phía điện thoại đã kiểm bằng giả lập viewport trong trình duyệt tích hợp, và lần đó dữ liệu do vòng lặp lệnh đẩy `F1_R001` mỗi 2 giây (tab laptop bị tạm dừng khi ở nền), không phải trang `/scan/` tự đẩy liên tục. Phần laptop (trang thật + beacon thật → mã → relay `found:true`) đã kiểm riêng.
+- Nút "Bắt đầu quét": chưa kiểm sau khi bật cờ Chrome (đội không thao tác được).
+- Thời gian 15–30 s chưa đo độc lập; Windows chỉ thu khoảng 0.1–0.2 gói/giây.
+- `tests/scan_beacon_map.test.mjs` chưa được thêm vào `npm test` (`package.json:14`).
+- `roomName` trong `data/beacon-map.local.json` còn "Phòng thử nghiệm" (chỉ thẩm mỹ).
+- Hiện HANDOVER.md đã commit vẫn chứa 8 ký tự đầu UUID thật (mục câu hỏi mở), repo GitHub đang public: chờ quyết định làm sạch.
+- Việc trong CP-BEACON-RUN-RAM (gán beacon trên bản đồ 3D, chọn `roomId` đúng khi gán, đo Tx Power) vẫn còn.
+
+### Cần mang về Claude Chat
+- Có thêm test mới vào script `npm test` không; có làm sạch 8 ký tự UUID trong HANDOVER.md đã commit và tính đến repo public không.
+- Kết quả thử "Bắt đầu quét" sau khi bật cờ Chrome, và thử bằng điện thoại thật, để quyết định bước tiếp theo. Phase dự án không đổi.
+
+## CP-BEACON-RUN-RAM (2026-11-25) — Beacon F1_B01 đã chạy Run in RAM, chờ chủ dự án gán
+
+### Đã làm
+- Nạp cấu hình iBeacon cho `F1_B01` (major 1, minor 1, UUID bắt đầu `f673`) bằng Run in RAM, **không Burn**; bridge + dev server chạy trong 2 cửa sổ PowerShell riêng; `diagnose_beacons.py` báo KHỚP, RSSI -52.0 dBm, 0.2–0.3 gói/giây. Chi tiết và số liệu: PROJECT_STATUS.md (CP-BEACON-RUN-RAM). Prompt: `docs/prompts/2026-11-25-chay-beacon-den-buoc-F.md`.
+- `data/beacon-map.local.json` sửa key và bọc mảng (sao lưu `.bak-2026-11-25`); venv bridge tạo lại bằng Python 3.13.17.
+
+### Việc cần người dùng
+1. Gán beacon (HUONG_DAN.md mục 13): trang `http://localhost:5173` → "Khám phá bản đồ 3D" → thanh bên "Gán beacon (dev)" → "Bật chế độ gán beacon" → chọn `F1_B01` → chế độ một tầng, tầng F1 → chạm đúng chỗ gắn thật → chỉnh độ cao nếu cần (mặc định 2.5 m) → "Xác nhận" → bật "Chạm phòng để gắn" → chạm phòng đích. Sau đó chạy lại `validate_beacons.py` (phải exit 0).
+2. Chọn đúng phòng: `roomId` `F1_R101` trong `data/beacon-map.local.json` không tồn tại trong `data/rooms.json`.
+3. Không rút cáp/nguồn beacon (mất cấu hình Run in RAM, phải nạp lại theo HUONG_DAN mục 8); không đóng 2 cửa sổ PowerShell; luôn mở bằng `localhost`, không dùng IP LAN. Trang `beacon-admin.html` mặc định là "Mock Replay": chọn Bridge để xem dữ liệu thật.
+4. Nếu không cần LAN: đóng cửa sổ `dev:lan` cũ đang giữ `0.0.0.0:5173`.
+5. Tùy chọn: đo hiệu chỉnh theo HUONG_DAN mục 2; tắt nguồn beacon để xem cảnh báo mất tín hiệu sau 10 giây.
+
+### Giới hạn / Cần xác nhận
+- Measured Tx Power nạp -59 (ô công cụ để trống) — chưa đo hiệu chỉnh.
+- Chưa kiểm trực quan trình duyệt (pane ẩn): chỉ xác minh qua DOM/HTTP; chưa gán beacon trên bản đồ 3D.
+- Windows quét BLE chỉ 0.2–0.3 gói/giây; chưa đánh giá ảnh hưởng tới định vị.
+- Vite `dev:lan` cũ còn chạy: chưa kiểm nó có chặn `/data/beacons.local.json` với máy khác trong LAN hay không.
+- Venv bridge phải dùng Python 3.9–3.13; README bridge còn ghi "3.9+".
+- 8 ký tự đầu UUID có sẵn trong HANDOVER.md đã commit (mục câu hỏi mở).
+- Không tạo báo cáo `docs/agent-runs/` cho phiên này.
+
+### Cần mang về Claude Chat
+- Chốt giá trị Measured Tx Power sau khi đo; chốt cấu hình bằng văn bản trước khi chủ dự án quyết Burn.
+- Quyết định xử lý rủi ro `dev:lan` + file UUID; có sửa README bridge và có làm sạch 8 ký tự UUID trong HANDOVER.md đã commit không.
+- Chọn `roomId` đúng cho `F1_B01` sau khi gán.
+
+## CP-GITHUB-PUBLISH (2026-11-25) — Commit đầu tiên và push lên GitHub
+
+### Đã làm
+- Đổi nhánh `master` → `main`, commit `5ffc09c` (188 file), push `origin/main`; remote khớp HEAD. Chi tiết và kiểm chứng: PROJECT_STATUS.md (CP-GITHUB-PUBLISH).
+- Loại khỏi Git (vẫn còn trên đĩa): `*.bak-*`, `assets/models/*.glb`, `data/survey/`, `public/brand/*.jpg`.
+
+### Việc cần người dùng
+1. Quyết định chuyển repo GitHub sang **private** hay giữ public. `data/nodes.json`, `rooms.json`… (bố trí phòng) đang nằm trong commit; xác nhận dữ liệu này được phép công bố.
+2. Nếu cần chạy bản đồ 3D trên máy khác: chép 6 file `assets/models/*.glb` và `public/brand/*.jpg` thủ công (không có trong repo).
+3. Từ nay mọi `git add/commit` đều ảnh hưởng repo đã public; cần dặn rõ trước khi push thay đổi tiếp theo.
+
+### Giới hạn / Cần xác nhận
+- Chưa có checkpoint cho công việc 2026-11-11 (giấy khám/lịch trình, kịch bản quay màn hình); số test hiện 174 (trước đó ghi 140).
+- Không đọc/ghi UUID thật; quét repo chỉ thấy UUID mẫu.
+
+### Cần mang về Claude Chat
+- Chốt public/private; chốt cách chia sẻ mô hình 3D và ảnh bệnh viện (kho riêng hay Git LFS) khi cần.
+
 ## CP-BEACON-PLACE-3D (2026-11-09) — Gán beacon trực tiếp trên bản đồ 3D
 
 ### Đã làm

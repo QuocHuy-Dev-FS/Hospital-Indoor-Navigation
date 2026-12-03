@@ -98,6 +98,7 @@
   <script type="module">
     import { RealSource, detectBluetooth } from '../bench/beacon-source.js';
     import { RoomResolver }                from '../bench/room-resolver.js';
+    import { loadBeaconMap }               from '../src/positioning/load_beacon_map.js';
 
     const btnScan = document.getElementById('btn-scan');
     const btnStop = document.getElementById('btn-stop');
@@ -121,13 +122,14 @@
     let lastRoomId = null;
     let resolveTimer = null;
 
-    async function loadBeaconMap() {
+    // Dùng helper chung: ưu tiên /data/beacon-map.local.json, fallback placeholder.
+    // Không ném lỗi: lỗi thì trả mảng rỗng (không in UUID ra console).
+    async function loadScanBeaconMap() {
       try {
-        const res = await fetch('/data/beacon-map.json');
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        return await res.json();
+        const { map } = await loadBeaconMap();
+        return Array.isArray(map) ? map : [];
       } catch (e) {
-        console.warn('[scan] Không tải được beacon-map.json:', e.message);
+        console.warn('[scan] Không tải được bản đồ beacon:', e.message);
         return [];
       }
     }
@@ -137,7 +139,7 @@
       btnScan.disabled = true;
       statusEl.textContent = 'Đang tải bản đồ beacon…';
 
-      beaconMap = await loadBeaconMap();
+      beaconMap = await loadScanBeaconMap();
       if (beaconMap.length === 0) {
         setError('Chưa có dữ liệu beacon (placeholder). Cập nhật data/beacon-map.json sau khi có Run in RAM.');
         btnScan.disabled = false;
@@ -248,10 +250,7 @@
         bridgeCodeBox.style.display = 'block';
 
         // 2. Tải beacon map
-        try {
-          const mRes = await fetch('/data/beacon-map.json');
-          if (mRes.ok) _beaconMap = await mRes.json();
-        } catch {}
+        _beaconMap = await loadScanBeaconMap();
 
         // 3. Kết nối bridge.py WebSocket
         bridgeStatusEl.textContent = 'Kết nối bridge.py tại ws://127.0.0.1:8765…';

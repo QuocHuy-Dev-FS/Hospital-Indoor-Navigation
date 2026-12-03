@@ -1,5 +1,20 @@
+import { readFile } from 'node:fs/promises';
 import { defineConfig } from 'vite';
 import { addPlacementRoutes } from './tools/beacon_placement_server.mjs';
+
+// Chỉ đóng gói dữ liệu mẫu và font công khai; public/ có thể chứa ảnh local.
+const publicData = [
+  'coordinate_system.json',
+  'floors.json',
+  'rooms.json',
+  'nodes.json',
+  'edges.json',
+  'connectors.json',
+  'beacons.json',
+  'manifest.json',
+  'geofence.json',
+  'visit_plans.sample.json',
+];
 
 // ─── In-memory relay store (dev only) ────────────────────────────────────────
 // Laptop pushes {code, roomId, floorId, confidence, timestamp} here.
@@ -68,6 +83,7 @@ export default defineConfig({
   publicDir: 'public',
   build: {
     outDir: 'dist',
+    copyPublicDir: false,
     target: 'es2020',
     rollupOptions: {
       input: {
@@ -82,6 +98,22 @@ export default defineConfig({
     open: true,
   },
   plugins: [
+    {
+      name: 'public-prototype-assets',
+      apply: 'build',
+      async generateBundle() {
+        for (const name of publicData) {
+          const fileName = `data/${name}`;
+          const source = await readFile(new URL(`./${fileName}`, import.meta.url));
+          this.emitFile({ type: 'asset', fileName, source });
+        }
+        for (const weight of [400, 500, 600, 700]) {
+          const fileName = `brand/fonts/be-vietnam-pro-${weight}.ttf`;
+          const source = await readFile(new URL(`./public/${fileName}`, import.meta.url));
+          this.emitFile({ type: 'asset', fileName, source });
+        }
+      },
+    },
     {
       name: 'loc-relay',
       configureServer(server) {

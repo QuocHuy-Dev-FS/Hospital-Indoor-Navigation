@@ -69,6 +69,18 @@ Mỗi quyết định ghi: lựa chọn – phương án đã loại – lý do 
 - Quyền riêng tư: xem [PRIVACY_SECURITY.md](PRIVACY_SECURITY.md).
 - Thiết bị tối thiểu, độ phân giải kiosk: **Cần xác nhận**.
 
+### Yêu cầu định vị đã xác nhận (Phase 0, 2026-11-27)
+- Nền tảng mục tiêu gồm **Android và iPhone**; vị trí chỉ cần cập nhật khi ứng dụng đang mở (foreground).
+- Ngưỡng sai số tối đa **chưa chốt**; chủ dự án sẽ chọn sau khi xem kết quả khảo sát thực địa.
+- Framework và kiến trúc vẫn để mở cho Phase 1. Phương án được chọn phải chứng minh quét BLE foreground hoạt động trên cả Android và iOS; không mặc định Web/PWA đáp ứng iOS.
+
+### Kế hoạch kiểm chứng trước khi triển khai mã
+1. Xác nhận model và phiên bản OS của điện thoại thử nghiệm; sơ đồ và tỉ lệ; gốc, hướng trục và phép đổi sang tọa độ mét `(x,z)` của bản đồ.
+2. Xác nhận từng beacon có thể phát và có cấu hình/ID phù hợp; đo tọa độ lắp đặt trong cùng hệ trục. Không ghi UUID thật vào tài liệu công khai.
+3. Thu RSSI và ước lượng vị trí tại các điểm có ground truth bằng cả Android và iPhone, với bốn beacon; lặp lại các đường đi và điều kiện thực tế.
+4. Tách dữ liệu hiệu chuẩn khỏi tập kiểm định độc lập. Báo sai số trung vị, P90, tối đa, tần suất cập nhật và tỷ lệ mất tín hiệu; sau đó mới đề xuất ngưỡng sai số để chủ dự án lựa chọn.
+5. Chưa chốt proximity, trilateration hay fingerprinting. So sánh các phương án dựa trên kết quả đo và yêu cầu vận hành sau khảo sát.
+
 ## 9. Mô hình triển khai: một beacon mỗi phòng
 
 > **Giả thuyết thiết kế — chốt chính thức ở Phase 1.**

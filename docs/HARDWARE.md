@@ -11,6 +11,8 @@
 | BLE Sensor Beacon V1.0 (nhãn in trên bo) | DFRobot (nhãn "Gravity") | TEL0149 – **Cần xác nhận** (đối chiếu mã in trên bo/hộp) | 1 | Beacon điểm đến; phát BLE advertisement để app nhận biết phòng | [wiki.dfrobot.com/tel0149](https://wiki.dfrobot.com/tel0149/) | Nhận được, chưa cấu hình |
 | CP2102 MODULES USB TO TTL 01 (nhãn in) | Không rõ hãng | CP2102 USB-TTL | 1 | Cổng UART để cấu hình bo beacon bằng NanoBeaconConfigTool | – | Nhận được, chưa kiểm điện áp |
 
+**Xác nhận bổ sung của chủ dự án (2026-11-27):** hiện có bốn beacon vật lý để thử. Đây là thông tin chủ dự án cung cấp; model/SKU, cấu hình, khả năng phát, vị trí lắp và hiệu chuẩn của cả bốn chưa được kiểm kê hoặc xác minh trong phiên này. Không ghi UUID thật tại đây.
+
 ---
 
 ## 2. Thông số bo beacon (theo TEL0149 – mỗi dòng có nguồn)
