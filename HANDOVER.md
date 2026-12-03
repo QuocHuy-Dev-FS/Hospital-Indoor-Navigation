@@ -1,5 +1,23 @@
 # HANDOVER
 
+## CP-BUOC0-BAO-TOAN (2026-12-03) — Bảo toàn công việc chưa commit và dọn nền
+
+### Đã làm
+- Tạo nhánh `chore/buoc-0-bao-toan` từ `main` (`5ffc09c`), 2 commit cục bộ, không push, không merge. `d550297`: đưa vào git toàn bộ công việc trước đó chưa được theo dõi (PDR, `route_walk`, 3 test mới, tài liệu agent-runs/prompts, 11 file đã sửa gồm `src/main.js`, `vite.config.js`, `index.html`, `scan/index.html`). `73288ae`: thêm `pdr.test.mjs` và `scan_beacon_map.test.mjs` vào `npm test`; sửa README dòng 3; ghi chú cập nhật ở ROADMAP câu hỏi mở 14; chuyển 2 dòng bảng lạc trong `docs/HARDWARE.md` về mục 8; xóa `tests/streetview.test.mjs` theo lựa chọn của chủ dự án (Q3).
+- Trong file prompt `docs/prompts/2026-11-25-demo-scan-cau-noi-ble-dev-lan.md`, 3 chỗ chứa 4 ký tự đầu UUID đã đổi thành placeholder trước khi commit. Báo cáo: `docs/agent-runs/2026-12-03-1524-buoc-0-bao-toan-va-don-nen.md`. Prompt: `docs/prompts/2026-12-03-buoc-0-bao-toan-va-don-nen.md`.
+
+### Kiểm chứng
+- `npm test` 216/216 (trước đó 197/197, thêm 19); `npm run build` đạt; `npm run validate` 0 lỗi + 1 cảnh báo cũ về 27 node; `node --check` bốn file JS đạt. Verifier ĐẠT, reviewer SẠCH.
+- Lưu ý `vite.config.js` (đã được bảo toàn như có sẵn): build chỉ đóng gói whitelist `data/*.json` và 4 font, `copyPublicDir: false`.
+
+### Cần chủ dự án quyết (mang về Claude Chat)
+- Merge `chore/buoc-0-bao-toan` vào `main` khi nào; có push lên remote hay không (chưa làm).
+- Có che 4 ký tự đầu UUID ở `HANDOVER.md`/`PROJECT_STATUS.md` không (hiện giữ nguyên theo Q1 = Không; lịch sử cũ vẫn còn tiền tố đầy đủ ở HANDOVER); repo private hay public.
+- Có đưa `.agents/` và `AGENTS.md` (cấu hình Codex) vào repo không (hiện chưa theo dõi).
+- Hướng nền tảng iOS (đề xuất Capacitor + plugin beacon tự viết, quyết sau spike S1–S3), và quy ước tên tầng F1 ("Tầng trệt" hay "Tầng 1").
+- Việc nhỏ cho phiên sau: `HUONG_DAN.md:197` đổi UUID ví dụ sang placeholder; tài liệu cũ còn nhắc `tests/streetview.test.mjs` đã xóa.
+- Phase giữ nguyên Chuẩn bị → chờ Phase 0. Không cài dependency, không sửa cấu hình beacon, không Burn/Program.
+
 ## CP-PDR-PROTOTYPE (2026-11-27) — Prototype định vị theo bước chân từ mốc đã chọn
 
 ### Đã làm

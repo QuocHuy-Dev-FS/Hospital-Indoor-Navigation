@@ -1,5 +1,13 @@
 # PROJECT_STATUS
 
+## CP-BUOC0-BAO-TOAN (2026-12-03) — Bảo toàn công việc chưa commit và dọn nền (không đổi hành vi ứng dụng)
+
+**Kết quả: Hoàn thành (verifier ĐẠT, reviewer SẠCH, không Chặn). Phase giữ nguyên: Chuẩn bị → chờ Phase 0 (DoD Phase 0 chưa đạt). Nhánh `chore/buoc-0-bao-toan` có 2 commit trên `5ffc09c`; `main` vẫn ở `5ffc09c`; CHƯA push, CHƯA merge.**
+
+- Commit `d550297`: bảo toàn 11 file đã sửa, `src/nav/route_walk.js`, `src/positioning/pdr.js`, `src/positioning/pdr_motion.js`, 3 test mới, tài liệu agent-runs/prompts phiên 2026-11. Commit `73288ae`: thêm `tests/pdr.test.mjs` và `tests/scan_beacon_map.test.mjs` vào `npm test`; sửa README dòng 3, ghi chú ROADMAP câu 14, di chuyển 2 dòng bảng trong `docs/HARDWARE.md`; xóa `tests/streetview.test.mjs` (hỏng do thiếu `data/layout-schematic.json`; khôi phục được từ `5ffc09c`).
+- Kiểm chứng (verifier tự chạy lại): `npm test` 216/216 (baseline 197 + 19); `npm run build` đạt (cảnh báo chunk >500 kB có từ trước); `npm run validate` 0 lỗi + 1 cảnh báo cũ (27 node không tới từ F1_N019); `node --check` đạt cho `main.js`, `route_walk.js`, `pdr.js`, `pdr_motion.js`. Quét dòng thêm: không có UUID đầy đủ, MAC, `.local.json` hay token.
+- Còn lại: `.agents/` và `AGENTS.md` chưa theo dõi (Q2 = Không); `HANDOVER.md`/`PROJECT_STATUS.md` vẫn nhắc 4 ký tự đầu của UUID thật và lịch sử cũ giữ tiền tố đầy đủ ở HANDOVER (Q1 = Không, không che, không viết lại lịch sử); `HUONG_DAN.md:197` có UUID ví dụ không khớp UUID thật, nên đổi sang placeholder; tài liệu cũ vẫn nhắc `streetview.test.mjs` đã xóa; chưa thống nhất tên tầng F1 ("Tầng trệt" ở `src/ui/floorScope.js` và "Tầng 1" ở `data/floors.json`). Logic PDR/route_walk chưa kiểm trên thiết bị thật. Báo cáo: `docs/agent-runs/2026-12-03-1524-buoc-0-bao-toan-va-don-nen.md`; prompt: `docs/prompts/2026-12-03-buoc-0-bao-toan-va-don-nen.md`.
+
 ## CP-PDR-PROTOTYPE (2026-11-27) — Prototype định vị theo bước chân từ mốc đã chọn
 
 **Kết quả: Hoàn thành prototype và kiểm thử (verifier ĐẠT, reviewer không còn Chặn). Phase dự án giữ nguyên: Chuẩn bị → chờ Phase 0. Chưa thử trên điện thoại thật, chưa đo sai số thực địa.**
