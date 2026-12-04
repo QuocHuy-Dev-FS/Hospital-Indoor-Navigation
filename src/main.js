@@ -17,12 +17,17 @@ import { TweenManager, Tween, Easing } from './utils/tween.js';
 import { buildGraph, astar } from './nav/astar.js';
 import { generateInstructions, speakInstructions } from './nav/instructions.js';
 import { RoomSearch, normalizeViet } from './search/search.js';
+import { Map2D } from './map2d/Map2D.js';
 import { BeaconSimulator } from './positioning/beacon_sim.js';
 import { showToast } from './ui/toast.js';
 import { createMapFlow, STATES } from './ui/mapFlow.js';
 import { createPositionProvider } from './positioning/position_provider.js';
 import { loadGeofenceConfig, checkCampus, geofenceMessage } from './positioning/geofence.js';
 import { summarizeRoute, pathUsesStairs, remainingDistance, landmarkHint } from './nav/route_summary.js';
+import { buildWalkTrack, walkSpeed, createWalkState, stepWalk, syncWalkState, pointAt } from './nav/route_walk.js';
+import { createPdrTrack, isPdrStepLength, mapBearing } from './positioning/pdr.js';
+import { createPdrMotion } from './positioning/pdr_motion.js';
+import { headingFromEvent, smoothAngle, angleDiffDeg, mapAzimuthFromHeading, northFromLandmark, azimuthOfOffset, cameraOffsetForAzimuth } from './ui/compass_view.js';
 import { BeaconLayer } from './scene/BeaconLayer.js';
 import { initVisitUI } from './ui/visitUI.js';
 import { roomsWithBeacons, filterRoomsWithBeacon } from './positioning/beacon_placement.js';
@@ -126,6 +131,14 @@ const positionProvider = createPositionProvider();
 // Luồng di động "Khám phá bản đồ 3D" (bản thử nghiệm) — xem khối "Mobile flow" bên dưới.
 let mapFlow = null;           // tạo khi mobile-flow được bật lần đầu
 let _mfFollow = true;         // S3: camera bám theo vị trí
+// Xoay theo hướng (la bàn): trạng thái chỉ trong RAM, xem khối "Xoay theo hướng" bên dưới.
+const COMPASS_TIMEOUT_MS = 3000;  // không có mẫu la bàn tuyệt đối trong 3 s thì tắt
+const COMPASS_MIN_DEG = 0.5;      // chỉ xoay/render khi góc lệch quá 0,5°
+const COMPASS_SMOOTH = 0.2;
+const COMPASS_HOLD_MS = 600;      // giữ lâu nút để căn hướng
+const _compass = { on: false, pending: false, raw: null, heading: null, lastSample: 0, startedAt: 0,
+  eventName: null, northOverride: null, holdTimer: null, held: false };
+const _compassOffset = new THREE.Vector3();
 
 // ─── Quality Manager ──────────────────────────────────────────────────────────
 const quality = new QualityManager();
@@ -349,6 +362,8 @@ canvas.addEventListener('pointerup', e => {
   } else selectRoom(room);
   quality.requestRender();
 });
+// Xoay theo hướng: tự kéo/xoay/chụm bản đồ (không phải chạm chọn phòng) thì tắt chế độ
+canvas.addEventListener('pointermove', () => { if (_compass.on && pointerStart?.moved) _compassStop(); });
 const cancelPointer = e => { activePointers.delete(e.pointerId); pointerStart=null; };
 canvas.addEventListener('pointercancel',cancelPointer);
 canvas.addEventListener('lostpointercapture', e => { if(activePointers.has(e.pointerId)) cancelPointer(e); });
@@ -447,6 +462,11 @@ function animate(nowMs = 0) {
   if (hasTween || hasRoute) quality.setAnimating(true);
   else if (!hasTween && !hasRoute) quality.setAnimating(false);
 
+  // Chấm demo ở S3 phải tiến TRƯỚC controls.update() và TRƯỚC cổng shouldRender (cổng này nằm trước _mfPreRender)
+  _mfWalkTick(nowMs);
+  // Xoay theo hướng: đặt lại góc camera quanh target TRƯỚC controls.update() (update sẽ lookAt target)
+  _compassTick(nowMs);
+
   controls.update();
 
   if (!quality.shouldRender()) return;
@@ -498,7 +518,10 @@ async function _buildScene() {
   initUI();
   _initVisit();
   onResize();
-  setActiveFloor(data.floors[0]?.id ?? 'F1');
+  const urlRoomId = params.get('from') ?? params.get('at');
+  const urlRoom = urlRoomId ? searcher.getById(urlRoomId) : null;
+  const urlNode = urlRoom && getRoomDoorNode(urlRoom.id);
+  setActiveFloor(urlNode ? urlRoom.floorId : (data.floors[0]?.id ?? 'F1'));
   _sceneReady = true;
 
   // Chế độ "Gán beacon" — chỉ dev server, desktop; build không có route ghi nên tự ẩn.
@@ -513,20 +536,17 @@ async function _buildScene() {
   }
 
   // Áp dụng vị trí ?at=/?from= sau khi scene sẵn sàng
-  const _urlRoomParam = params.get('from') ?? params.get('at');
-  if (simPosition && _urlRoomParam) {
-    positionProvider.setManual({ roomId: simPosition.roomId, source: 'url' });
-    updatePositionStatus('manual', simPosition.roomName);
-    showToast(`Vị trí xuất phát: ${simPosition.roomName}`, 'success');
-    setActiveFloor(activeFloor);
-    const node = getRoomDoorNode(simPosition.roomId);
-    if (node) {
-      posMarker.setPosition(node.x, node.y ?? 0, node.z, scene);
-      document.getElementById('btn-go-to-me').hidden = false;
-      flyToPositionTilted(new THREE.Vector3(node.x, node.y ?? 0, node.z));
-    }
-  } else if (_urlRoomParam) {
-    showToast(`Không tìm thấy phòng "${_urlRoomParam}". Hãy chọn vị trí thủ công.`, 'info');
+  if (urlRoomId !== null) showMain();
+  if (urlNode) {
+    positionProvider.setManual({ roomId: urlRoom.id, floorId: urlRoom.floorId, source: 'url' });
+    if (_mfPdr) _mfPdrSetAnchor(urlRoom, urlNode);
+    const fromInput = document.getElementById('nav-from');
+    fromInput.value = urlRoom.name;
+    fromInput.dataset.roomId = urlRoom.id;
+    showToast(`Mốc đã xác nhận: ${urlRoom.name}`, 'success');
+    flyToPositionTilted(new THREE.Vector3(urlNode.x, urlNode.y ?? 0, urlNode.z));
+  } else if (urlRoomId !== null) {
+    showToast('Không tìm thấy mốc trong liên kết. Hãy chọn vị trí thủ công.', 'info');
   }
 
   // Hiện badge MOCK
@@ -628,19 +648,6 @@ async function loadAll() {
 
   data = scopeFloors(data);
 
-  // Xử lý ?at=<roomId> hoặc ?from=<roomId> — đặt vị trí xuất phát qua URL/QR
-  const atRoomId = params.get('from') ?? params.get('at');
-  if (atRoomId) {
-    const atRoom = (data.rooms ?? []).find(r => r.id === atRoomId);
-    if (atRoom) {
-      simPosition = { roomId: atRoom.id, roomName: atRoom.name };
-      const floorId = atRoom.id.split('_')[0];
-      if (floorId) activeFloor = floorId;
-    } else {
-      console.warn('[?from/?at] Không tìm thấy roomId:', atRoomId);
-    }
-  }
-
   // Bước 2: dựng Three.js scene (với data thật hoặc mẫu)
   try {
     await _buildScene();
@@ -717,7 +724,6 @@ async function _load2DMode(isForce = false) {
     const mapArea = document.getElementById('map2d-area');
     if (!mapArea) return;
 
-    const { Map2D } = await import('./map2d/Map2D.js');
     const map2d = new Map2D(mapArea);
     map2d.init(floors, rooms, nodes, coordSys);
     map2d.onRoomSelect(room => { if (fbInput) fbInput.value = room.name; });
@@ -1065,6 +1071,9 @@ function initUI() {
 
 // ─── Show main ────────────────────────────────────────────────────────────────
 function showMain() {
+  const mobility = document.querySelector('input[name="mobility"]:checked')?.value;
+  const chk = document.getElementById('wheelchair-mode');
+  if (chk) chk.checked = mobility === 'wheelchair';
   document.getElementById('splash').hidden=true;
   document.getElementById('app-header').hidden=false;
   document.getElementById('main-layout').hidden=false;
@@ -1103,7 +1112,9 @@ function setActiveFloor(floorId) {
   routeRenderer.setActiveFloor(floorId);
   updateMapCaption();
   if(previous!==floorId) { closeRoomSheet();builder.hoverRoom(null);hoveredRoomId=null; }
+  if (_mfPdr?.track && floorId !== _mfPdr.track.point().floorId) _mfPdr.motion.stop('floor');
   _mfSyncFloorUI();
+  if (_mfPdr) _mfPdrRender();
   quality.requestRender();
 }
 
@@ -1437,13 +1448,16 @@ document.getElementById('splash-start')?.addEventListener('click', () => {
   if (!_sceneReady) { showToast('Đang tải dữ liệu, vui lòng đợi…', 'info'); return; }
   const mobility = document.querySelector('input[name="mobility"]:checked')?.value ?? 'normal';
   localStorage.setItem('wheelchair', mobility === 'wheelchair' ? '1' : '0');
-  const chk = document.getElementById('wheelchair-mode');
-  if (chk) chk.checked = mobility === 'wheelchair';
   showMain();
 });
 
 // ─── BLE Adapter ─────────────────────────────────────────────────────────────
 async function _startBLEAdapter() {
+  // iPhone/Safari không có Web Bluetooth: báo rõ cách thay thế, không tải adapter.
+  if (!('bluetooth' in navigator)) {
+    showToast('Trình duyệt này không đọc được beacon (iPhone cần ứng dụng riêng). Hãy quét mã QR tại phòng hoặc chọn vị trí thủ công.', 'info');
+    return;
+  }
   try {
     const { loadBeaconMap } = await import('./positioning/load_beacon_map.js');
     const { map: beaconMap, source } = await loadBeaconMap();
@@ -1495,6 +1509,7 @@ function startNavMode() {
 
 function exitNavMode() {
   _navMode = false;
+  _mfWalk = null; // dừng và xóa trạng thái chấm demo của S3 (chỉ nằm trong RAM)
   document.getElementById('nav-mode-overlay').hidden = true;
   if (_mockTimer) { clearInterval(_mockTimer); _mockTimer = null; }
 }
@@ -1685,6 +1700,10 @@ function _onProviderChange(cur) {
 // Chỉ bật khi màn hình <=700px và không kiosk / force2d / ?model=glb.
 // Vị trí người dùng chỉ nằm trong bộ nhớ; không đưa vào URL hay history state.
 const MF_MQ = window.matchMedia('(max-width: 700px)');
+const MF_REDUCE_MQ = window.matchMedia('(prefers-reduced-motion: reduce)');
+const MF_PDR = params.get('pdr') === '1' && !isMock;
+const MF_WALK_DEMO = isMock || (import.meta.env.DEV && !MF_PDR);
+const MF_WALK_UI_MS = 250;    // làm mới chữ khoảng cách của chấm demo tối đa ~4 lần/giây
 let _mfInited = false;
 let _mfPrev = STATES.EXPLORE;
 let _mfSuppress = false;      // gộp nhiều back() khi popstate
@@ -1701,6 +1720,8 @@ let _mfBeaconPlaced = [];     // beacon đã gắn phòng và có x,z (để v�
 let _mfBeaconOnly = false;    // lọc kết quả tìm kiếm: chỉ phòng có beacon
 let _mfBeaconTouched = false; // người dùng đã tự bật/tắt chip
 let _mfBeaconLayer = null;
+let _mfWalk = null;           // chấm demo S3: { track, speed, state, running, applied, lastT, prevPt, uiT }; chỉ trong RAM
+let _mfPdr = null;            // mốc, cấu hình và điểm ước lượng chỉ trong RAM
 
 const _mf = (id) => document.getElementById(id);
 const _mfShow = (id, on) => { const el = _mf(id); if (el) el.hidden = !on; };
@@ -1710,7 +1731,11 @@ function _mfEligible() { return MF_MQ.matches && !isKiosk && !isForce2D && param
 function applyMobileFlowClass() {
   const on = _mfEligible() && !!searcher && !!builder;
   document.body.classList.toggle('mobile-flow', on);
-  if (!on) { if (_mfInited) { _mfHide3D(false); quality.requestRender(); } return; }
+  if (!on) {
+    _mfPdr?.motion.stop('map');
+    if (_mfInited) { _mfHide3D(false); quality.requestRender(); }
+    return;
+  }
   _mfInit();
   renderMobileFlow();
   _mfSyncFloorUI();
@@ -1728,6 +1753,7 @@ function _mfInit() {
   _mfInited = true;
   mapFlow = createMapFlow({ onChange: _mfOnFlowChange });
   mapFlow.setWheelchair(!!_mf('wheelchair-mode')?.checked);
+  if (MF_PDR) _mfPdrInit();
 
   // Geofence: lỗi tải => 'unconfigured', không chặn khởi động
   loadGeofenceConfig(() => loadJSON('/data/geofence.json')).then((c) => { _mfGeo = c; }).catch(() => {});
@@ -1748,6 +1774,7 @@ function _mfInit() {
   canvas.addEventListener('pointerdown', _mfCloseFloorMenu);
   _mf('mf-locate').addEventListener('click', _mfLocate);
   _mf('mf-reorient').addEventListener('click', _mfReorient);
+  _compassWire();
 
   // Chip lọc nhanh dưới thanh tìm kiếm (S0): "Có beacon" + theo tầng
   const fc = _mf('mf-filter-chips');
@@ -1840,7 +1867,7 @@ function _mfInit() {
   _mf('mf-arrived').addEventListener('click', _mfGoHome);
   _mf('mf-recenter').addEventListener('click', () => { _mfFollow = true; _mfRenderNav(); _mfFlyToCurrent(); });
   _mf('mf-reset-pos').addEventListener('click', () => _mfOpenPicker('reset'));
-  _mf('mf-next').addEventListener('click', _mfNextLandmark);
+  _mf('mf-walk').addEventListener('click', _mfWalkToggle);
 
   // History + phím Esc
   window.addEventListener('popstate', _mfOnPopState);
@@ -1864,12 +1891,14 @@ function renderMobileFlow() {
   document.body.dataset.mfState = st;
   _mfShow('mf-search-pill', st === STATES.EXPLORE);
   _mfShow('mf-filter-chips', st === STATES.EXPLORE);
+  _mfShow('mf-pdr-panel', !!_mfPdr && st === STATES.EXPLORE);
   _mfShow('mf-fabs', st !== STATES.SEARCH);
   if (st !== STATES.EXPLORE) _mfCloseFloorMenu();
   _mfShow('mf-search-overlay', st === STATES.SEARCH);
   _mfShow('mf-route-sheet', st === STATES.ROUTE);
   _mfShow('mf-nav-top', st === STATES.NAV);
   _mfShow('mf-nav-bottom', st === STATES.NAV);
+  if (_mfPdr) _mfPdrRender();
   if (st === STATES.ROUTE) _mfRenderRoute();
   if (st === STATES.NAV) _mfRenderNav();
   _mfUpdateSheetH();
@@ -1948,6 +1977,7 @@ function _mfClearRouteOnly() {
 }
 
 function _mfLeave(prev, next) {
+  if (next === STATES.SEARCH) _mfPdr?.motion.stop('map');
   if (prev === STATES.NAV && next !== STATES.ROUTE) exitNavMode();
   if (prev === STATES.ROUTE && next !== STATES.NAV) _mfRouteKey = null;
 }
@@ -2068,19 +2098,42 @@ function _mfHandleTap(room) {
 function _mfBeginMapPick(mode) {
   _mfMapPick = mode;
   if (mode === 'start') mapFlow.beginPickStart();
-  showToast('Chạm vào một phòng trên bản đồ để chọn điểm đứng.', 'info');
+  if (_mfPdr && mode?.startsWith('pdr-')) _mf('mf-pdr-panel').open = false;
+  showToast(mode === 'pdr-heading' || mode === 'compass-heading'
+    ? 'Chạm vào một phòng cùng tầng theo hướng bạn đang nhìn.'
+    : 'Chạm vào một phòng trên bản đồ để chọn điểm đứng.', 'info');
 }
 
-// mode: 'start' (S2) | 'where' (S0) | 'reset' (S3)
 function _mfApplyPicked(room, mode) {
+  if (mode === 'compass-heading') { _mfClosePicker(); _compassApplyLandmark(room); return; }
+  if (mode === 'pdr-anchor' || mode === 'pdr-heading') {
+    _mfClosePicker();
+    _mf('mf-pdr-panel').open = true;
+    const node = getRoomDoorNode(room.id);
+    if (mode === 'pdr-anchor') {
+      if (_mfPdrSetAnchor(room, node)) _mfFlyTo(node);
+    } else {
+      const bearing = mapBearing(_mfPdr.track?.point(), node);
+      _mfPdr.bearing = bearing;
+      _mfPdr.headingName = bearing === null ? '' : room.name;
+      _mfPdr.notice = bearing === null ? 'Chọn một mốc khác cùng tầng, cách điểm đứng ít nhất 0,1 m.' : '';
+      _mfPdrRender();
+    }
+    return;
+  }
   const place = { roomId: room.id, label: room.name, floorId: room.floorId, source: 'manual' };
+  if (mode === 'reset') {
+    const backToRoute = _mfResetStand(place);
+    if (_mfPickerOpen) _mfClosePicker({ backToRoute });
+    else if (backToRoute) _mfGoBack();
+    return;
+  }
+  _mfClosePicker();
   if (mode === 'start') {
     // setStart trước để autoFill của subscriber không ghi đè lựa chọn của người dùng
     mapFlow.setStart(place);
     mapFlow.endPickStart();
     positionProvider.setManual({ roomId: room.id, floorId: room.floorId, source: 'manual' });
-  } else if (mode === 'reset') {
-    _mfResetStand(place);
   } else {
     positionProvider.setManual({ roomId: room.id, floorId: room.floorId, source: 'manual' });
     const node = getRoomDoorNode(room.id);
@@ -2091,11 +2144,16 @@ function _mfApplyPicked(room, mode) {
 // ── Bộ chọn điểm xuất phát ──
 function _mfOpenPicker(mode) {
   if (_mfPickerOpen) return;
+  // Căn hướng la bàn không đổi vị trí nên không dừng PDR
+  if (mode !== 'compass-heading') _mfPdr?.motion.stop('map');
   _mfPickerMode = mode;
   _mfMapPick = null;
   mapFlow.endPickStart();
-  _mf('mf-picker-title').textContent =
-    mode === 'where' ? 'Bạn đang ở đâu?' : mode === 'reset' ? 'Đặt lại điểm đứng' : 'Chọn điểm xuất phát';
+  const titles = { where: 'Bạn đang ở đâu?', reset: 'Đặt lại điểm đứng',
+    'pdr-anchor': 'Chọn mốc bắt đầu', 'pdr-heading': 'Chọn mốc cùng tầng theo hướng nhìn',
+    'compass-heading': 'Chọn mốc phía trước để căn hướng' };
+  _mf('mf-picker-title').textContent = titles[mode] ?? 'Chọn điểm xuất phát';
+  _mf('mf-bridge-connect').closest('details').hidden = mode.startsWith('pdr-') || mode === 'compass-heading';
   _mf('mf-start-input').value = '';
   _mfRenderPicker('', null);
   _mfShow('mf-start-picker', true);
@@ -2103,11 +2161,15 @@ function _mfOpenPicker(mode) {
   history.pushState({ mf: mapFlow.state, d: mapFlow.depth, picker: true }, '', location.href);
 }
 
-function _mfClosePicker({ fromPop = false } = {}) {
+function _mfClosePicker({ fromPop = false, backToRoute = false } = {}) {
   if (!_mfPickerOpen) return;
   _mfPickerOpen = false;
   _mfShow('mf-start-picker', false);
-  if (!fromPop && history.state && history.state.picker) history.back();
+  if (fromPop) return;
+  if (history.state?.picker) {
+    // Từ bộ chọn trong S3 về S2 bằng một lần điều hướng.
+    history.go(backToRoute ? -2 : -1);
+  } else if (backToRoute) _mfGoBack();
 }
 
 function _mfRenderPicker(raw, group) {
@@ -2119,20 +2181,152 @@ function _mfRenderPicker(raw, group) {
     else if (group === 'wc') rooms = searcher.getWC();
     else if (q) rooms = searcher.search(q, 12);
   }
-  _mfFillList(_mf('mf-start-results'), rooms, (room) => {
-    const mode = _mfPickerMode;
-    _mfClosePicker();
-    _mfApplyPicked(room, mode);
-  });
+  if (_mfPickerMode === 'pdr-heading') {
+    const from = _mfPdr.track?.point();
+    rooms = rooms.filter((room) => mapBearing(from, getRoomDoorNode(room.id)) !== null);
+  } else if (_mfPickerMode === 'compass-heading') {
+    const from = _compassFromPoint();
+    rooms = rooms.filter((room) => mapBearing(from, getRoomDoorNode(room.id)) !== null);
+  }
+  _mfFillList(_mf('mf-start-results'), rooms, (room) => _mfApplyPicked(room, _mfPickerMode));
   _mfShow('mf-start-empty', !!(q || group) && rooms.length === 0);
+}
+
+const PDR_END_MESSAGE = {
+  stopped: 'Đã dừng theo dõi. Chọn lại hướng để tiếp tục.',
+  map: 'Đã dừng vì bạn rời bản đồ. Chọn lại hướng để tiếp tục.',
+  floor: 'Đã dừng khi chuyển tầng. Quay về tầng của mốc hoặc chọn mốc mới.',
+  hidden: 'Đã dừng khi trang bị ẩn. Chọn lại hướng để tiếp tục.',
+  heading: 'Đã mất hướng. Dựng máy với camera sau hướng về phía trước rồi căn lại.',
+  missing: 'Thiếu dữ liệu chuyển động hoặc hướng. Kiểm tra quyền và căn lại.',
+  denied: 'Chưa được cấp quyền cảm biến. Kiểm tra cài đặt trình duyệt rồi thử lại.',
+  insecure: 'Cần mở bản đồ qua HTTPS để đọc cảm biến.',
+  unsupported: 'Trình duyệt này chưa cung cấp cảm biến cần thiết.',
+};
+
+function _mfPdrInit() {
+  const pdr = { phase: 'idle', track: null, anchorName: '', headingName: '', bearing: null,
+    stride: null, estimated: false, notice: '', motion: null };
+  pdr.motion = createPdrMotion({
+    onReady() {
+      pdr.phase = 'running';
+      pdr.estimated = true;
+      _mfPdrRender();
+      quality.requestRender();
+    },
+    onStep(bearing) {
+      const result = pdr.track.step(pdr.stride, bearing);
+      const notice = result === 'ambiguous' ? 'Chưa phân biệt được nhánh rẽ. Giữ vị trí gần nhất.'
+        : result === 'unmatched' ? 'Hướng hiện tại chưa khớp hành lang. Kiểm tra hướng hoặc đặt lại mốc.' : '';
+      if (pdr.notice !== notice) { pdr.notice = notice; _mfPdrRender(); }
+      quality.requestRender();
+    },
+    onEnd(reason) {
+      if (pdr.phase === 'running' || ['map', 'floor', 'hidden', 'heading', 'missing'].includes(reason)) {
+        pdr.bearing = null;
+        pdr.headingName = '';
+      }
+      pdr.phase = 'idle';
+      pdr.notice = PDR_END_MESSAGE[reason];
+      _mfPdrRender();
+      quality.requestRender();
+    },
+  });
+  _mfPdr = pdr;
+
+  const panel = _mf('mf-pdr-panel');
+  panel.addEventListener('toggle', () => {
+    if (panel.open && _mfMapPick?.startsWith('pdr-')) _mfMapPick = null;
+  });
+  _mf('mf-pdr-anchor').addEventListener('click', () => _mfOpenPicker('pdr-anchor'));
+  _mf('mf-pdr-heading').addEventListener('click', () => _mfOpenPicker('pdr-heading'));
+  _mf('mf-pdr-stride').addEventListener('input', () => {
+    const raw = _mf('mf-pdr-stride').value.trim();
+    pdr.stride = /^\d+(?:[.,]\d+)?$/.test(raw) ? Number(raw.replace(',', '.')) : null;
+    pdr.notice = raw && !isPdrStepLength(pdr.stride) ? 'Nhập độ dài bước từ 0,2 đến 1,5 m.' : '';
+    _mfPdrRender();
+  });
+  _mf('mf-pdr-start').addEventListener('click', () => {
+    if (!_mfPdrCanStart()) return;
+    pdr.phase = 'starting';
+    pdr.notice = '';
+    _mfPdrRender();
+    pdr.motion.start(pdr.bearing);
+  });
+  for (const id of ['mf-pdr-stop', 'mf-pdr-stop-route', 'mf-pdr-stop-nav']) {
+    _mf(id).addEventListener('click', () => pdr.motion.stop());
+  }
+  _mfPdrRender();
+}
+
+function _mfPdrCanStart() {
+  const pdr = _mfPdr;
+  return pdr.phase === 'idle' && pdr.track?.point().floorId === activeFloor &&
+    pdr.bearing !== null && isPdrStepLength(pdr.stride) && _mfActive() && mapFlow.state === STATES.EXPLORE;
+}
+
+function _mfPdrSetAnchor(room, node) {
+  const pdr = _mfPdr;
+  const track = node && createPdrTrack(data.nodes, data.edges, node.id);
+  if (!track) {
+    pdr.notice = 'Mốc này chưa nối với hành lang đi bộ. Chọn mốc khác.';
+    _mfPdrRender();
+    return false;
+  }
+  pdr.motion.stop();
+  Object.assign(pdr, { track, anchorName: room.name, bearing: null, headingName: '', estimated: false, notice: '' });
+  _mfPdrRender();
+  quality.requestRender();
+  return true;
+}
+
+function _mfPdrRender() {
+  const pdr = _mfPdr;
+  const busy = pdr.phase !== 'idle';
+  const sameFloor = pdr.track?.point().floorId === activeFloor;
+  const anchor = _mf('mf-pdr-anchor');
+  anchor.textContent = pdr.track ? 'Đặt lại mốc' : 'Chọn mốc';
+  _mf('mf-pdr-heading').disabled = busy || !sameFloor;
+  const heading = _mf('mf-pdr-heading-label');
+  heading.textContent = pdr.headingName ? `Hướng nhìn về ${pdr.headingName}` : '';
+  heading.hidden = !pdr.headingName;
+  _mf('mf-pdr-stride').disabled = busy;
+  _mf('mf-pdr-start').disabled = !_mfPdrCanStart();
+  _mfShow('mf-pdr-start', !busy);
+  _mfShow('mf-pdr-stop', busy);
+  _mfShow('mf-pdr-stop-route', busy && mapFlow.state === STATES.ROUTE);
+  _mfShow('mf-pdr-stop-nav', busy && mapFlow.state === STATES.NAV);
+  _mf('mf-pdr-toggle').textContent = pdr.phase === 'running' ? 'Đang theo dõi bước chân' : 'Theo dõi bước chân';
+
+  let message = pdr.notice;
+  if (!message) {
+    if (pdr.phase === 'starting') message = 'Đang chờ cảm biến. Giữ máy hướng về phía trước.';
+    else if (pdr.phase === 'running') message = 'Đang ước lượng vị trí theo bước chân.';
+    else if (!pdr.track) message = 'Chọn mốc bắt đầu hoặc mở liên kết QR của mốc.';
+    else if (!sameFloor) message = 'Quay về tầng của mốc hoặc chọn mốc mới.';
+    else if (pdr.bearing === null) message = `Mốc ${pdr.anchorName}. Chọn một mốc theo hướng đang nhìn.`;
+    else message = 'Dựng điện thoại, camera sau hướng về phía trước rồi bắt đầu.';
+  }
+  const status = _mf('mf-pdr-status');
+  if (status.textContent !== message) status.textContent = message;
+  for (const [state, id] of [[STATES.ROUTE, 'mf-pdr-status-route'], [STATES.NAV, 'mf-pdr-status-nav']]) {
+    const routeStatus = _mf(id);
+    routeStatus.hidden = mapFlow.state !== state || !pdr.notice;
+    if (routeStatus.textContent !== pdr.notice) routeStatus.textContent = pdr.notice;
+  }
 }
 
 // ── S0: Vị trí của tôi ──
 async function _mfLocate() {
+  if (mapFlow.state !== STATES.SEARCH && _mfPdr?.track) { _mfFlyTo(_mfPdr.track.point()); return; }
   if (mapFlow.state === STATES.NAV) { _mfFollow = true; _mfRenderNav(); _mfFlyToCurrent(); return; }
   const cur = positionProvider.current();
   const node = cur ? getRoomDoorNode(cur.roomId) : null;
-  if (node) { _mfFlyTo(node); return; }
+  if (node) {
+    _mfFlyTo(node);
+    if (!MF_WALK_DEMO && cur.isUserChosen) _mfOpenPicker('where');
+    return;
+  }
   // Chưa có vị trí: chỉ hỏi geofence (không dùng GPS để đặt chấm trong nhà)
   let status = 'unconfigured';
   try {
@@ -2182,6 +2376,141 @@ function _mfReorient() {
   if (st === STATES.NAV) { _mfFollow = true; _mfRenderNav(); _mfFlyToCurrent(); }
   else if (st === STATES.ROUTE && currentRoute) fitRouteOverview(currentRoute.nodes);
   else resetMapView(true);
+}
+
+// ── Xoay theo hướng (la bàn, heading-up) ──
+// Độc lập với PDR. Chỉ giữ góc hướng trong RAM, không lưu, không log. Độ lệch căn hướng chỉ trong RAM.
+
+function _compassScreenAngle() {
+  const a = window.screen?.orientation?.angle;
+  if (Number.isFinite(a)) return a;
+  return Number.isFinite(window.orientation) ? window.orientation : 0;
+}
+
+function _compassOnEvent(e) {
+  const h = headingFromEvent(e, _compassScreenAngle());
+  if (h === null) return;
+  _compass.raw = h;
+  _compass.lastSample = performance.now();
+}
+
+function _compassVisibility() { if (document.hidden) _compassStop(); }
+function _compassPageHide() { _compassStop(); }
+
+function _compassRenderButton() {
+  _mf('mf-compass')?.setAttribute('aria-pressed', String(_compass.on));
+}
+
+function _compassStart() {
+  if (_compass.on) return;
+  _compass.eventName = 'ondeviceorientationabsolute' in window ? 'deviceorientationabsolute' : 'deviceorientation';
+  window.addEventListener(_compass.eventName, _compassOnEvent);
+  document.addEventListener('visibilitychange', _compassVisibility);
+  window.addEventListener('pagehide', _compassPageHide);
+  _compass.on = true;
+  _compass.raw = null; _compass.heading = null; _compass.lastSample = 0;
+  _compass.startedAt = performance.now();
+  _compassRenderButton();
+}
+
+function _compassStop(message) {
+  _compass.pending = false;
+  if (!_compass.on) return;
+  if (_compass.eventName) window.removeEventListener(_compass.eventName, _compassOnEvent);
+  document.removeEventListener('visibilitychange', _compassVisibility);
+  window.removeEventListener('pagehide', _compassPageHide);
+  _compass.on = false;
+  _compass.eventName = null;
+  _compass.raw = null; _compass.heading = null;
+  _compassRenderButton();
+  if (message) showToast(message, 'info');
+}
+
+function _compassToggle() {
+  if (_compass.on || _compass.pending) { _compassStop(); return; }
+  if (!window.isSecureContext) { showToast('Xoay theo hướng cần mở bản đồ qua HTTPS.', 'info'); return; }
+  const DOE = window.DeviceOrientationEvent;
+  if (!DOE) { showToast('Thiết bị không cung cấp hướng la bàn.', 'info'); return; }
+  // iOS: requestPermission phải gọi ngay trong lần chạm, trước mọi await
+  let request;
+  try { request = DOE.requestPermission?.(); } catch (err) { request = Promise.reject(err); }
+  _compass.pending = true;
+  Promise.resolve(request).then((result) => {
+    if (!_compass.pending) return;
+    _compass.pending = false;
+    if (result !== undefined && result !== 'granted') { showToast('Chưa được cấp quyền hướng. Kiểm tra cài đặt trình duyệt rồi thử lại.', 'info'); return; }
+    _compassStart();
+  }, () => {
+    if (!_compass.pending) return;
+    _compass.pending = false;
+    showToast('Chưa được cấp quyền hướng. Kiểm tra cài đặt trình duyệt rồi thử lại.', 'info');
+  });
+}
+
+function _compassTick(nowMs) {
+  if (!_compass.on) return;
+  if (!_mfActive()) { _compassStop(); return; }
+  const now = performance.now();
+  if (now - (_compass.lastSample || _compass.startedAt) > COMPASS_TIMEOUT_MS) {
+    _compassStop('Thiết bị không cung cấp hướng la bàn.');
+    return;
+  }
+  if (_compass.raw === null) return;
+  _compass.heading = smoothAngle(_compass.heading, _compass.raw, COMPASS_SMOOTH);
+  const north = _compass.northOverride ?? data?.coordSys?.northAngleDeg ?? 0;
+  const az = mapAzimuthFromHeading(_compass.heading, north);
+  if (az === null) return;
+  _compassOffset.copy(camera.position).sub(controls.target);
+  const curAz = azimuthOfOffset(_compassOffset);
+  if (curAz === null || angleDiffDeg(curAz * 180 / Math.PI, az * 180 / Math.PI) <= COMPASS_MIN_DEG) return;
+  const o = cameraOffsetForAzimuth(_compassOffset, az);
+  camera.position.set(controls.target.x + o.x, controls.target.y + o.y, controls.target.z + o.z);
+  quality.requestRender();
+}
+
+// Điểm đứng hiện tại để căn hướng: điểm PDR → vị trí đã biết → điểm xuất phát đã chọn
+function _compassFromPoint() {
+  const p = _mfPdr?.track?.point();
+  if (p) return p;
+  const cur = positionProvider.current();
+  const node = cur ? getRoomDoorNode(cur.roomId) : null;
+  if (node) return node;
+  const start = mapFlow?.context?.start;
+  return start ? getRoomDoorNode(start.roomId) : null;
+}
+
+function _compassCalibrate() {
+  if (!_compass.on) { showToast('Bật "Xoay theo hướng" trước rồi giữ lâu nút để căn hướng.', 'info'); return; }
+  if (!_compassFromPoint()) { showToast('Chọn vị trí của bạn trước rồi căn hướng.', 'info'); return; }
+  _mfOpenPicker('compass-heading');
+}
+
+function _compassApplyLandmark(room) {
+  const bearing = mapBearing(_compassFromPoint(), getRoomDoorNode(room.id));
+  if (bearing === null) { showToast('Chọn một mốc khác cùng tầng, cách điểm đứng ít nhất 0,1 m.', 'info'); return; }
+  const heading = _compass.on ? _compass.raw : null;
+  if (heading === null) { showToast('Chưa có hướng la bàn. Bật "Xoay theo hướng" rồi thử lại.', 'info'); return; }
+  _compass.northOverride = northFromLandmark(heading, bearing);
+  _compass.heading = null;
+  showToast(`Đã căn hướng theo: ${room.name}`, 'success');
+  quality.requestRender();
+}
+
+function _compassWire() {
+  const btn = _mf('mf-compass');
+  if (!btn) return;
+  const clearHold = () => { clearTimeout(_compass.holdTimer); _compass.holdTimer = null; };
+  btn.addEventListener('pointerdown', () => {
+    clearHold();
+    _compass.held = false;
+    _compass.holdTimer = setTimeout(() => { _compass.holdTimer = null; _compass.held = true; _compassCalibrate(); }, COMPASS_HOLD_MS);
+  });
+  for (const type of ['pointerup', 'pointerleave', 'pointercancel']) btn.addEventListener(type, clearHold);
+  btn.addEventListener('contextmenu', (e) => e.preventDefault());
+  btn.addEventListener('click', () => {
+    if (_compass.held) { _compass.held = false; return; }
+    _compassToggle();
+  });
 }
 
 function fitRouteOverview(nodes) {
@@ -2348,15 +2677,25 @@ function _mfOverlayUpdate() {
   const fmt = (q) => `${q[0].toFixed(1)} ${q[1].toFixed(1)}`;
 
   // Tuyến: phần đã đi (mờ) và phần còn lại, chỉ trên tầng đang xem
+  // wp: điểm nội suy của chấm demo (null nếu không áp dụng); đoạn dở dang tách tại chấm
+  const wp = st === STATES.NAV ? _mfWalkPoint() : null;
   let dRem = '', dDone = '', lastRem = -1, lastDone = -1;
   const showRoute = (st === STATES.ROUTE || st === STATES.NAV) && !!currentRoute;
   if (showRoute) {
     const ns = currentRoute.nodes;
-    const prog = st === STATES.NAV ? _mfPathIdx : 0;
+    const prog = st === STATES.NAV ? (wp ? wp.pathIdx : _mfPathIdx) : 0;
     for (let i = 0; i < ns.length - 1; i++) {
       if (ns[i].floorId !== activeFloor || ns[i + 1].floorId !== activeFloor) continue;
       const a = proj(ns[i]), b = proj(ns[i + 1]);
       if (!a || !b) continue;
+      if (wp && i === prog) {
+        const m = proj(wp);
+        if (m) {
+          dDone += (lastDone === i ? '' : `M${fmt(a)} `) + `L${fmt(m)} `;
+          dRem += `M${fmt(m)} L${fmt(b)} `; lastRem = i + 1;
+          continue;
+        }
+      }
       if (i < prog) { dDone += (lastDone === i ? '' : `M${fmt(a)} `) + `L${fmt(b)} `; lastDone = i + 1; }
       else { dRem += (lastRem === i ? '' : `M${fmt(a)} `) + `L${fmt(b)} `; lastRem = i + 1; }
     }
@@ -2364,19 +2703,18 @@ function _mfOverlayUpdate() {
   for (const id of ['mf-route-line', 'mf-route-casing']) _mf(id).setAttribute('d', dRem);
   for (const id of ['mf-route-done', 'mf-route-done-casing']) _mf(id).setAttribute('d', dDone);
 
-  // Chấm vị trí: ở S3 với vị trí do người dùng chọn (demo) chấm đi theo tiến độ tuyến
+  // Chấm vị trí theo mốc đã xác nhận hoặc theo nguồn tự động đang hoạt động.
   const cur = positionProvider.current();
-  let hereNode = null;
-  if (st === STATES.NAV && currentRoute && (!cur || cur.isUserChosen)) {
-    hereNode = currentRoute.nodes[Math.min(_mfPathIdx, currentRoute.nodes.length - 1)];
-  } else if (cur) hereNode = getRoomDoorNode(cur.roomId);
+  const pdrPoint = st !== STATES.SEARCH && !_mfPickerOpen ? _mfPdr?.track?.point() : null;
+  const hereNode = pdrPoint ?? wp ?? (cur ? getRoomDoorNode(cur.roomId) : null);
   const here = _mf('mf-here');
   const hp = hereNode && st !== STATES.SEARCH && (hereNode.floorId ?? activeFloor) === activeFloor ? proj(hereNode, 0.1) : null;
   if (hp) {
     here.style.transform = `translate(${hp[0].toFixed(1)}px, ${hp[1].toFixed(1)}px)`;
-    here.classList.toggle('is-low', !!cur?.lowConfidence);
-    const real = !!cur && !cur.isUserChosen && cur.source !== 'mock';
-    const lbl = real ? 'Bạn ở đây' : 'Bạn ở đây · Vị trí demo';
+    here.classList.toggle('is-low', pdrPoint ? _mfPdr.estimated && (_mfPdr.phase !== 'running' || !!_mfPdr.notice) : !!cur?.lowConfidence);
+    let lbl = cur?.isUserChosen ? 'Mốc đã xác nhận' : 'Bạn ở đây';
+    if (pdrPoint) lbl = _mfPdr.estimated ? 'Vị trí ước lượng' : 'Mốc đã chọn';
+    else if (wp || cur?.source === 'mock') lbl = 'Bạn ở đây · Vị trí demo';
     const le = here.querySelector('.mf-here-label');
     if (le.textContent !== lbl) le.textContent = lbl;
   }
@@ -2404,9 +2742,22 @@ function _mfTransitionText(step) {
   return `Đi ${_mfTypeLabel(t.type)} ${t.up ? 'lên' : 'xuống'} ${floorName(t.toFloor)}`;
 }
 
+function _mfNavProgress() {
+  const steps = currentRoute.steps;
+  const cur = positionProvider.current();
+  const confirmByMarker = !MF_WALK_DEMO && (!cur || cur.isUserChosen);
+  const last = steps.length - 1;
+  const arrived = confirmByMarker
+    ? !!cur && cur.roomId === mapFlow.context.destination?.roomId
+    : currentStepIdx >= last;
+  const step = steps[arrived ? last : Math.min(currentStepIdx, Math.max(0, last - 1))];
+  return { cur, confirmByMarker, arrived, step };
+}
+
 function _mfAnnounceStep() {
-  const step = currentRoute?.steps[currentStepIdx];
-  if (step) _mfAnnounce(_mfTransitionText(step) || step.text);
+  if (!currentRoute) return;
+  const { arrived, step } = _mfNavProgress();
+  if (step) _mfAnnounce(arrived ? 'Bạn đã đến nơi' : _mfTransitionText(step) || step.text);
 }
 
 function _mfSetPathIdx(pi) {
@@ -2430,36 +2781,149 @@ function _mfEnterNav() {
   _mfPathIdx = 0; currentStepIdx = 0; _mfFollow = true;
   const cur = positionProvider.current();
   if (cur) { const i = _mfIndexForRoom(cur.roomId); if (i > 0) _mfSetPathIdx(i); }
+  _mfWalkInit();
   _mfFlyToCurrent();
-  if (isMock) _startMockPlayback();
   _mfAnnounceStep();
 }
 
-// Camera về vị trí hiện tại; nếu chưa có vị trí thì về mốc đang đi tới trên tuyến
+// Camera về vị trí hiện tại; nếu chưa có vị trí thì về chấm demo (hoặc mốc đang đi tới) trên tuyến
 function _mfFlyToCurrent() {
   const cur = positionProvider.current();
-  let node = cur && !(mapFlow.state === STATES.NAV && cur.isUserChosen) ? getRoomDoorNode(cur.roomId) : null;
+  let node = _mfWalkPoint() ?? (cur ? getRoomDoorNode(cur.roomId) : null);
   if (!node && currentRoute) node = currentRoute.nodes[Math.min(_mfPathIdx, currentRoute.nodes.length - 1)];
   _mfFlyTo(node);
 }
 
-function _mfNextLandmark() {
-  if (!currentRoute) return;
-  const step = currentRoute.steps[currentStepIdx];
-  const e = step ? currentRoute.path.indexOf(step.nodeId) : -1;
-  if (e < 0) return;
-  _mfSetPathIdx(e);
-  _mfFollow = true;
-  _mfFlyTo(currentRoute.nodes[e]);
+// ── Chấm demo tự đi (S3) ──
+// Áp dụng khi: mobile-flow + S3 + có tuyến + (chưa có vị trí || vị trí do người dùng chọn).
+// Chỉ ĐỌC positionProvider.current(); không ghi vào provider, không lưu/log vị trí.
+// Có vị trí thật (BLE/cầu nối/native) thì chấm demo nhường chỗ và không tự chạy lại khi vị trí thật mất.
+const _mfShift = new THREE.Vector3();
+
+function _mfWalkInit() {
+  if (!MF_WALK_DEMO) { _mfWalk = null; return; }
+  const track = buildWalkTrack(currentRoute?.nodes);
+  _mfWalk = {
+    track, speed: walkSpeed(track.total),
+    state: syncWalkState(track, createWalkState(), _mfPathIdx),
+    running: !MF_REDUCE_MQ.matches, // prefers-reduced-motion: chờ người dùng bấm Tiếp tục
+    applied: false, lastT: null, prevPt: null, uiT: 0,
+  };
+}
+
+function _mfWalkApplies() {
+  if (!_mfWalk || !_mfActive() || !mapFlow || mapFlow.state !== STATES.NAV || !currentRoute) return false;
+  const cur = positionProvider.current();
+  return !cur || cur.isUserChosen;
+}
+
+// Điểm nội suy {x,y,z,floorId,pathIdx,nodeId} của chấm demo; null khi không áp dụng
+function _mfWalkPoint() {
+  return _mfWalkApplies() ? pointAt(_mfWalk.track, _mfWalk.state.dist) : null;
+}
+
+// Quãng đường còn lại tới node e: theo chấm demo khi áp dụng, ngược lại theo node đã tới
+function _mfDistTo(e) {
+  if (_mfWalkApplies()) return Math.max(0, _mfWalk.track.cum[e] - _mfWalk.state.dist);
+  return remainingDistance(currentRoute.nodes.slice(0, e + 1), _mfPathIdx);
+}
+
+// Gọi mỗi khung trong animate(), trước controls.update() và trước cổng quality.shouldRender()
+function _mfWalkTick(nowMs) {
+  const w = _mfWalk;
+  if (!w) return;
+  if (!_mfWalkApplies()) {
+    // Có vị trí thật: chấm demo dừng và không tự chạy lại khi vị trí thật mất (chờ bấm Tiếp tục)
+    w.running = false; w.applied = false; w.lastT = null; w.prevPt = null;
+    return;
+  }
+  if (!w.applied) {
+    // Vừa (lại) áp dụng: không lùi sau khi vị trí thật đã đẩy tiến độ tuyến
+    w.applied = true; w.lastT = null; w.prevPt = null;
+    w.state = syncWalkState(w.track, w.state, _mfPathIdx);
+  }
+  const dt = w.lastT === null ? 0 : nowMs - w.lastT;
+  w.lastT = nowMs;
+  if (!w.running) { w.prevPt = null; return; }
+
+  quality.requestRender(); // không dùng setAnimating: animate() và sự kiện 'end' của controls đều tắt nó
+  w.state = stepWalk(w.track, w.state, dt, { speedMps: w.speed });
+  const pt = pointAt(w.track, w.state.dist);
+  const stepBefore = currentStepIdx;
+  const advanced = pt.pathIdx > _mfPathIdx;
+  if (advanced) _mfSetPathIdx(pt.pathIdx);
+
+  if (_mfFollow) {
+    if (w.state.crossed || (advanced && MF_REDUCE_MQ.matches)) {
+      _mfFlyTo(pt); // đổi tầng (tự setActiveFloor) hoặc reduced-motion: nhảy tức thời, không trượt liên tục
+    } else if (!MF_REDUCE_MQ.matches && !cameraTween && w.prevPt && w.prevPt.floorId === pt.floorId && pt.floorId === activeFloor) {
+      // Dịch camera và target cùng một vector theo độ dời của chấm (không tạo tween mới mỗi khung)
+      _mfShift.set(pt.x - w.prevPt.x, pt.y - w.prevPt.y, pt.z - w.prevPt.z);
+      camera.position.add(_mfShift);
+      controls.target.add(_mfShift);
+    }
+  }
+  w.prevPt = pt;
+
+  if (w.state.done) w.running = false;
+  if (w.state.done || currentStepIdx !== stepBefore) { w.uiT = nowMs; _mfRenderNav(); }
+  else if (nowMs - w.uiT >= MF_WALK_UI_MS) { w.uiT = nowMs; _mfWalkRefreshText(); }
+}
+
+// Nút Tạm dừng / Tiếp tục / Đi lại
+function _mfWalkToggle() {
+  const w = _mfWalk;
+  if (!w || !_mfWalkApplies()) return;
+  if (w.state.done) {
+    // Đi lại: _mfSetPathIdx chỉ tiến nên đặt thẳng về đầu tuyến
+    _mfPathIdx = 0; currentStepIdx = 0; _mfFollow = true;
+    w.state = createWalkState(); w.running = true; w.prevPt = null; w.lastT = null;
+    _mfFlyToCurrent();
+    _mfAnnounceStep();
+  } else if (w.running) {
+    w.running = false;
+  } else {
+    w.state = syncWalkState(w.track, w.state, _mfPathIdx);
+    w.running = true; w.prevPt = null; w.lastT = null;
+  }
   _mfRenderNav();
+}
+
+function _mfWalkRenderButton() {
+  const demo = _mfWalkApplies();
+  _mfShow('mf-walk', demo);
+  const btn = _mf('mf-walk');
+  if (!demo || !btn) return;
+  const [text, aria] = _mfWalk.state.done ? ['Đi lại', 'Đi lại từ điểm xuất phát']
+    : _mfWalk.running ? ['Tạm dừng', 'Tạm dừng di chuyển demo']
+      : ['Tiếp tục', 'Tiếp tục di chuyển demo'];
+  if (btn.textContent !== text) btn.textContent = text;
+  btn.setAttribute('aria-label', aria);
+}
+
+// Dòng phụ ("Còn khoảng N m tới mốc" + chú thích đổi tầng) và tổng quãng còn lại
+function _mfNavSub(step) {
+  const e = currentRoute.path.indexOf(step.nodeId);
+  const dNext = e > _mfPathIdx ? _mfDistTo(e) : 0;
+  const tr = _mfTransitionText(step);
+  return [dNext >= 1 ? `Còn khoảng ${Math.round(dNext)} m tới mốc (ước tính)` : '', tr].filter(Boolean).join(' · ');
+}
+
+function _mfRemainingText() {
+  return `Còn khoảng ${Math.round(_mfDistTo(currentRoute.nodes.length - 1))} m (ước tính)`;
+}
+
+// Làm mới nhẹ (≤ ~4 lần/giây) khi chấm đang đi; _mfRenderNav đầy đủ chỉ khi đổi bước/tới nơi
+function _mfWalkRefreshText() {
+  if (!currentRoute || currentStepIdx >= currentRoute.steps.length - 1) return;
+  const cur = positionProvider.current();
+  if (cur && !cur.lowConfidence) _mf('mf-nav-sub').textContent = _mfNavSub(currentRoute.steps[currentStepIdx]);
+  _mf('mf-remaining').textContent = _mfRemainingText();
 }
 
 function _mfRenderNav() {
   if (!mapFlow || !_mfActive() || mapFlow.state !== STATES.NAV || !currentRoute) return;
-  const steps = currentRoute.steps;
-  const arrived = currentStepIdx >= steps.length - 1;
-  const step = steps[Math.min(currentStepIdx, steps.length - 1)];
-  const cur = positionProvider.current();
+  const { cur, confirmByMarker, arrived, step } = _mfNavProgress();
   const low = !cur || cur.lowConfidence;
   const dest = mapFlow.context.destination;
   _mf('mf-nav-icon').textContent = arrived ? '🏁' : (!step.icon || step.icon === '👣' ? '↑' : step.icon);
@@ -2468,42 +2932,46 @@ function _mfRenderNav() {
   let sub = '';
   if (arrived) sub = dest ? dest.label : '';
   else if (low) sub = landmarkHint(step, { rooms: data.rooms, nodes: data.nodes });
-  else {
-    const e = currentRoute.path.indexOf(step.nodeId);
-    const dNext = e > _mfPathIdx ? remainingDistance(currentRoute.nodes.slice(0, e + 1), _mfPathIdx) : 0;
-    const tr = _mfTransitionText(step);
-    sub = [dNext >= 1 ? `Còn khoảng ${Math.round(dNext)} m tới mốc (ước tính)` : '', tr].filter(Boolean).join(' · ');
-  }
+  else sub = _mfNavSub(step);
   _mf('mf-nav-sub').textContent = sub;
   _mfShow('mf-lowconf', !arrived && low);
   _mfShow('mf-arrived', arrived);
-  _mfShow('mf-reset-pos', !arrived && low);
+  _mfShow('mf-reset-pos', !arrived && (low || confirmByMarker));
   _mfShow('mf-recenter', !arrived && !_mfFollow);
-  _mfShow('mf-next', !arrived);
-  _mf('mf-remaining').textContent = arrived
-    ? 'Đã đến nơi'
-    : `Còn khoảng ${Math.round(remainingDistance(currentRoute.nodes, _mfPathIdx))} m (ước tính)`;
+  _mfWalkRenderButton();
+  _mf('mf-remaining').textContent = arrived ? 'Đã đến nơi' : _mfRemainingText();
 }
 
 // Đặt lại điểm đứng ở S3: tính lại từ điểm mới tới cùng đích
 function _mfResetStand(place) {
   const ctx = mapFlow.context;
-  if (!ctx.destination) return;
-  const res = computeRoute(place.roomId, ctx.destination.roomId, ctx.wheelchair);
-  if (res.error) {
-    showToast(res.error === 'same' ? 'Bạn đang ở điểm đến.'
-      : ctx.wheelchair ? 'Không có đường xe lăn giữa hai điểm.' : 'Không tìm thấy đường đi.', 'error');
-    return;
+  if (!ctx.destination) return false;
+  const node = getRoomDoorNode(place.roomId);
+  if (!node) {
+    showToast('Không tìm thấy vị trí cho mốc này.', 'error');
+    return false;
   }
-  applyRoute(res);
-  _mfPathIdx = 0; currentStepIdx = 0; _mfFollow = true;
-  mapFlow.setStart(place);
-  mapFlow.setRouteOk(true);
-  _mfRouteKey = `${place.roomId}|${ctx.destination.roomId}|${ctx.wheelchair ? 1 : 0}`;
+  const res = computeRoute(place.roomId, ctx.destination.roomId, ctx.wheelchair);
+  const backToRoute = !!res.error && res.error !== 'same';
+  _mfFollow = true;
+  if (backToRoute) {
+    _mfClearRouteOnly();
+    _mfRouteKey = null;
+    mapFlow.setStart(place);
+  } else if (!res.error) {
+    applyRoute(res);
+    _mfPathIdx = 0; currentStepIdx = 0;
+    _mfWalkInit(); // tuyến mới: chấm demo đi lại từ 0, trước setManual (setManual gọi _mfRenderNav)
+    mapFlow.setStart(place);
+    mapFlow.setRouteOk(true);
+    _mfRouteKey = `${place.roomId}|${ctx.destination.roomId}|${ctx.wheelchair ? 1 : 0}`;
+  }
   positionProvider.setManual({ roomId: place.roomId, floorId: place.floorId, source: 'manual' });
-  _mfFlyTo(res.nodes[0]);
+  _mfFlyTo(node);
+  if (backToRoute) return true;
   _mfAnnounceStep();
   _mfRenderNav();
+  return false;
 }
 
 // Nhận cập nhật vị trí (từ _onProviderChange)

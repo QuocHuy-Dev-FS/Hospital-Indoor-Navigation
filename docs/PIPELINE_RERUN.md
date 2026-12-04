@@ -135,9 +135,9 @@ Không chạy nhiều tầng cùng lúc khi tầng trước chưa được đố
 
 ---
 
-## Câu hỏi mở — mang về Claude Chat trước khi tiếp tục
+## Câu hỏi mở — hỏi chủ dự án trước khi tiếp tục
 
 1. `overrides.json` mặc định (dòng 62–74 trong `run_pipeline.py`) dùng tên phòng sơ đồ mẫu — cần viết lại hoàn toàn với tên phòng thật sau khi có bản vẽ.
 2. Tỉ lệ ảnh mặt bằng thật có thể khác sơ đồ mẫu → `px_per_m` sẽ thay đổi; cần xác nhận lại toàn bộ tọa độ beacon.
-3. Nếu bản vẽ là PDF hoặc DWG: cần bước tiền xử lý (xuất ra JPG) trước khi đưa vào pipeline — hỏi Claude Chat về công cụ phù hợp.
+3. Nếu bản vẽ là PDF hoặc DWG: cần bước tiền xử lý (xuất ra JPG) trước khi đưa vào pipeline — chốt công cụ phù hợp với chủ dự án.
 4. Sau khi có F1 thật: dữ liệu `data/rooms.json` hiện tại (sinh từ `generate_data.mjs`, 9 tầng mẫu) sẽ bị thay thế hoàn toàn. **Không nên chạy `node tools/generate_data.mjs` nữa** — script đó chỉ dùng để tái sinh dữ liệu mẫu ban đầu.

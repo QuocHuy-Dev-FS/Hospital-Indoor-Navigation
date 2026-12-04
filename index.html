@@ -5,12 +5,25 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#f1f5f7" />
   <title>Bản đồ Bệnh viện Quân y 7A</title>
+  <link rel="manifest" href="/app.webmanifest" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+  <meta name="apple-mobile-web-app-title" content="Bản đồ 7A" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
   <link rel="stylesheet" href="/src/styles.css" />
   <link rel="stylesheet" href="/src/ui/wayfinding.css" />
   <link rel="stylesheet" href="/src/ui/hospital-theme.css" />
   <link rel="stylesheet" href="/src/ui/mobile-flow.css" />
   <link rel="stylesheet" href="/src/ui/visit.css" />
   <link rel="icon" type="image/jpeg" href="/brand/quan-y-7a-logo.jpg" />
+  <style>
+    #mf-pdr-panel { align-self: flex-start; max-width: calc(100% - 54px); pointer-events: auto; background: var(--mf-surface); border-radius: 14px; box-shadow: 0 2px 8px #0f1e3c33; }
+    #mf-pdr-panel summary { cursor: pointer; min-height: 48px; padding: 12px 14px; }
+    #mf-pdr-options { max-height: 44vh; max-height: 44dvh; overflow-y: auto; padding: 0 12px 12px; }
+    #mf-pdr-options p { margin: 0 0 8px; }
+    #mf-pdr-options button { margin: 0 4px 8px 0; touch-action: manipulation; }
+    #mf-pdr-stride { width: 6em; min-height: 44px; margin: 0 0 8px; border: 1px solid var(--mf-border); border-radius: 8px; padding: 0 8px; }
+  </style>
 </head>
 <body>
   <div id="app">
@@ -212,10 +225,24 @@
           <span class="mf-trial">Thử nghiệm</span>
         </button>
         <div id="mf-filter-chips" class="mf-filter-chips" role="group" aria-label="Lọc nhanh" hidden></div>
+        <details id="mf-pdr-panel" hidden>
+          <summary id="mf-pdr-toggle">Theo dõi bước chân</summary>
+          <div id="mf-pdr-options">
+            <p id="mf-pdr-status" role="status"></p>
+            <button id="mf-pdr-anchor" type="button" class="mf-btn-secondary">Chọn mốc</button>
+            <button id="mf-pdr-heading" type="button" class="mf-btn-secondary" disabled>Chọn hướng</button>
+            <p id="mf-pdr-heading-label" class="mf-note" hidden></p>
+            <div><label for="mf-pdr-stride">Độ dài bước (m)</label> <input id="mf-pdr-stride" type="text" inputmode="decimal" aria-describedby="mf-pdr-stride-help" /></div>
+            <p id="mf-pdr-stride-help" class="mf-note">Chia quãng đường đã đo cho số bước.</p>
+            <button id="mf-pdr-start" type="button" class="mf-btn-primary" disabled>Bắt đầu theo dõi</button>
+            <button id="mf-pdr-stop" type="button" class="mf-btn-secondary" hidden>Dừng</button>
+          </div>
+        </details>
       </div>
       <div id="mf-fabs" class="mf-fabs" hidden>
         <button id="mf-floor-chip" type="button" class="mf-fab" aria-label="Chọn tầng" aria-haspopup="true" aria-expanded="false" aria-controls="mf-floor-menu"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5 9-5z"/><path d="m3 13 9 5 9-5"/></svg><span id="mf-floor-label" class="sr-only">Tầng trệt</span></button>
         <button id="mf-reorient" type="button" class="mf-fab" aria-label="Định lại hướng bản đồ" title="Định lại hướng"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 4 9H8l4-9z"/><path d="m12 22-4-9h8l-4 9z" opacity=".45"/></svg></button>
+        <button id="mf-compass" type="button" class="mf-fab" aria-pressed="false" aria-label="Xoay bản đồ theo hướng điện thoại" title="Xoay theo hướng (giữ lâu để căn hướng)"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5 5-2z"/></svg></button>
         <button id="mf-locate" type="button" class="mf-fab" aria-label="Vị trí của tôi" title="Vị trí của tôi"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/><path d="M12 2v4m0 12v4M2 12h4m12 0h4"/></svg></button>
       </div>
       <div id="mf-floor-menu" role="group" aria-label="Chọn tầng" hidden></div>
@@ -269,6 +296,8 @@
             <label class="mf-switch"><input type="checkbox" id="mf-wheelchair" role="switch"><span>Xe lăn (không bậc thang)</span></label>
           </div>
           <button id="mf-go" type="button" class="mf-btn-primary" aria-describedby="mf-summary" disabled>Bắt đầu</button>
+          <button id="mf-pdr-stop-route" type="button" class="mf-btn-secondary" hidden>Dừng theo dõi bước chân</button>
+          <p id="mf-pdr-status-route" class="mf-note" role="status" hidden></p>
         </div>
       </section>
 
@@ -311,10 +340,12 @@
       <div id="mf-nav-bottom" hidden>
         <p id="mf-nav-dest" class="mf-nav-dest"></p>
         <div class="mf-nav-actions">
+          <button id="mf-walk" type="button" class="mf-btn-secondary" aria-label="Tạm dừng di chuyển demo" hidden>Tạm dừng</button>
           <button id="mf-recenter" type="button" class="mf-btn-secondary" hidden>Về vị trí của tôi</button>
           <button id="mf-reset-pos" type="button" class="mf-btn-secondary" hidden>Đặt lại điểm đứng</button>
-          <button id="mf-next" type="button" class="mf-btn-secondary">Đã tới mốc này</button>
+          <button id="mf-pdr-stop-nav" type="button" class="mf-btn-secondary" hidden>Dừng theo dõi bước chân</button>
         </div>
+        <p id="mf-pdr-status-nav" class="mf-note" role="status" hidden></p>
         <div class="mf-nav-row">
           <span id="mf-remaining"></span>
           <button id="mf-end" type="button" class="mf-btn-primary">Kết thúc</button>

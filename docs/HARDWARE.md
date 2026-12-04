@@ -11,6 +11,8 @@
 | BLE Sensor Beacon V1.0 (nhãn in trên bo) | DFRobot (nhãn "Gravity") | TEL0149 – **Cần xác nhận** (đối chiếu mã in trên bo/hộp) | 1 | Beacon điểm đến; phát BLE advertisement để app nhận biết phòng | [wiki.dfrobot.com/tel0149](https://wiki.dfrobot.com/tel0149/) | Nhận được, chưa cấu hình |
 | CP2102 MODULES USB TO TTL 01 (nhãn in) | Không rõ hãng | CP2102 USB-TTL | 1 | Cổng UART để cấu hình bo beacon bằng NanoBeaconConfigTool | – | Nhận được, chưa kiểm điện áp |
 
+**Xác nhận bổ sung của chủ dự án (2026-11-27):** hiện có bốn beacon vật lý để thử. Đây là thông tin chủ dự án cung cấp; model/SKU, cấu hình, khả năng phát, vị trí lắp và hiệu chuẩn của cả bốn chưa được kiểm kê hoặc xác minh trong phiên này. Không ghi UUID thật tại đây.
+
 ---
 
 ## 2. Thông số bo beacon (theo TEL0149 – mỗi dòng có nguồn)
@@ -122,6 +124,8 @@
 | Dimension bo TEL0149 | `assets/hardware/TEL0149_gravity-in100-ble-sensor-data-broadcasting-module_dimension_V1.0.pdf` | Đã tải (2026-10-26) |
 | Wiki chính + thông số | [wiki.dfrobot.com/tel0149](https://wiki.dfrobot.com/tel0149/) | Đã tra (2026-10-26) |
 | Hướng dẫn cấu hình + Burn | [wiki.dfrobot.com/tel0149/docs/22130](https://wiki.dfrobot.com/tel0149/docs/22130) | Đã tra (2026-10-26) |
+| Ghi chú tóm tắt từ datasheet | `assets/hardware/TEL0149_ghi_chu_datasheet.md` | Có sẵn |
+| Nguồn tài liệu đầy đủ | `assets/hardware/TEL0149_nguon_tai_lieu.md` | Có sẵn |
 
 ---
 
@@ -155,5 +159,3 @@
 | `minConsecutive` | 3 lần | Phải đồng thuận liên tiếp trước khi kết luận (Cần xác nhận) |
 
 Sau khi đo, chạy `node tools/suggest-thresholds.mjs bench/measurements/<file>.csv` để xem đề xuất ngưỡng.
-| Ghi chú tóm tắt từ datasheet | `assets/hardware/TEL0149_ghi_chu_datasheet.md` | Có sẵn |
-| Nguồn tài liệu đầy đủ | `assets/hardware/TEL0149_nguon_tai_lieu.md` | Có sẵn |

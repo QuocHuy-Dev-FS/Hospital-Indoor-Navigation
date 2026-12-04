@@ -153,6 +153,8 @@ body.mobile-flow #mf-root .mf-fab {
   background: var(--mf-surface); border: 0; border-radius: 50%; color: var(--mf-primary); box-shadow: 0 2px 8px rgba(15, 30, 60, 0.4);
 }
 body.mobile-flow #mf-root .mf-fab .icon { color: var(--mf-primary); }
+body.mobile-flow #mf-root .mf-fab[aria-pressed="true"] { background: var(--mf-primary); }
+body.mobile-flow #mf-root .mf-fab[aria-pressed="true"] .icon { color: var(--mf-on-primary); }
 body.mobile-flow #mf-floor-menu {
   position: fixed; z-index: 510; right: calc(var(--mf-right) + 58px); bottom: calc(var(--mf-sheet-h, 0px) + var(--mf-bottom));
   display: flex; flex-direction: column; gap: 4px; padding: 6px; background: var(--mf-surface);

@@ -273,7 +273,8 @@ function buildAll() {
       id: floorId,
       buildingId: 'B1',
       level: f,
-      name: `Tầng ${f}`,
+      // Quyết định 2026-12-04: F1 = "Tầng trệt", F<n> = "Tầng <n-1>" (khớp src/ui/floorScope.js).
+      name: f === 1 ? 'Tầng trệt' : `Tầng ${f - 1}`,
       elevation_m: +elevation.toFixed(2),
       height_m: FH,
       note: f === 1 ? 'Tầng trệt' : '',

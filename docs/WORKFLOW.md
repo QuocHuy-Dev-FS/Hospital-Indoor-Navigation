@@ -1,32 +1,34 @@
-# WORKFLOW – Phối hợp Claude Chat ↔ Antigravity
+# WORKFLOW – Quy trình làm việc trong Claude Code
+
+> Từ 2026-12-04 dự án không dùng Claude Chat nữa. Bàn phương án, lập kế hoạch và thực thi đều làm trong Claude Code (Antigravity hoặc Claude Desktop).
 
 ## Vòng lặp
 
 ```
-(a) CHAT: lập kế hoạch, nghiên cứu, soạn "prompt thực thi"
+(a) LẬP KẾ HOẠCH (Claude Code): bàn phương án, nghiên cứu, soạn "prompt thực thi"
         │
-(b) Người dùng dán prompt vào ANTIGRAVITY (Claude Code) → thực thi
+(b) Người dùng duyệt prompt → Claude Code thực thi
         │
 (c) CODE: cuối phiên cập nhật PROJECT_STATUS.md + HANDOVER.md
         │
-(d) Người dùng chép trạng thái về CHAT → lập prompt tiếp theo
+(d) Phiên sau đọc trạng thái → lập prompt tiếp theo
 ```
 
-### (a) Ở Claude Chat
+### (a) Lập kế hoạch
 - Bàn ý tưởng, so sánh phương án (có nguồn), chốt quyết định.
 - Soạn prompt thực thi theo mẫu bên dưới; mỗi prompt chỉ một phạm vi nhỏ, kiểm chứng được.
-- Chat **không** sửa repo.
+- Bước này chỉ đọc, chưa sửa repo cho tới khi prompt được duyệt.
 
-### (b) Ở Antigravity
-- Dán prompt. Claude Code đọc `CLAUDE.md`, `ROADMAP.md`, `PROJECT_STATUS.md`, `HANDOVER.md`, làm đúng phạm vi.
-- Gặp quyết định kiến trúc/yêu cầu mơ hồ → dừng, ghi "Câu hỏi mở", báo người dùng.
+### (b) Thực thi
+- Dùng prompt đã duyệt. Claude Code đọc `CLAUDE.md`, `ROADMAP.md`, `PROJECT_STATUS.md`, `HANDOVER.md`, làm đúng phạm vi.
+- Gặp quyết định kiến trúc/yêu cầu mơ hồ → dừng, ghi "Câu hỏi mở", hỏi thẳng người dùng trong phiên.
 - Xin phép trước khi cài dependency, ghi đè file, commit/push/deploy.
 
 ### (c) Cuối phiên
-Cập nhật `PROJECT_STATUS.md` (trạng thái, checkpoint) và `HANDOVER.md` (đã làm, giả định, lỗi còn lại, "Cần mang về Claude Chat bàn"). Báo cáo theo mẫu trong `CLAUDE.md`.
+Cập nhật `PROJECT_STATUS.md` (trạng thái, checkpoint) và `HANDOVER.md` (đã làm, giả định, lỗi còn lại, câu hỏi cho chủ dự án). Báo cáo theo mẫu trong `CLAUDE.md`.
 
-### (d) Quay lại Chat
-Chép nội dung `PROJECT_STATUS.md` + `HANDOVER.md` (mục cần bàn) vào Chat. Chat dùng đó để lập prompt kế tiếp, không cần giải thích lại.
+### (d) Phiên tiếp theo
+Đọc `PROJECT_STATUS.md` + `HANDOVER.md` (mục cần bàn) để lập prompt kế tiếp, không cần giải thích lại.
 
 ## Vòng lặp trong Claude Desktop (/hin)
 
@@ -42,7 +44,7 @@ Cách gọi: `/hin <yêu cầu ngắn>` (định nghĩa tại `.claude/commands/
 8. Đội trưởng cập nhật `PROJECT_STATUS.md` (checkpoint) và `HANDOVER.md`; câu hỏi kiến trúc ghi thêm vào "Câu hỏi mở" của `ROADMAP.md`.
 9. Báo cáo: Kết quả / Thay đổi / Kiểm chứng (theo kết luận verifier) / Còn lại / Tiếp theo.
 
-Không bỏ cổng duyệt; không ghi "Hoàn thành" khi verifier chưa kết luận ĐẠT. Vòng lặp Chat ↔ Antigravity ở trên vẫn dùng được song song.
+Không bỏ cổng duyệt; không ghi "Hoàn thành" khi verifier chưa kết luận ĐẠT. Vòng lặp (a)–(d) ở trên vẫn dùng được khi làm trực tiếp trong Antigravity.
 
 ## Mẫu "prompt thực thi" chuẩn
 
@@ -56,7 +58,7 @@ Không bỏ cổng duyệt; không ghi "Hoàn thành" khi verifier chưa kết l
 - NGOÀI phạm vi: <những gì không được làm>
 
 # BỐI CẢNH
-<Quyết định đã chốt ở Chat; liên kết file liên quan; dữ liệu đầu vào.>
+<Quyết định đã chốt; liên kết file liên quan; dữ liệu đầu vào.>
 
 # VIỆC CẦN LÀM (theo thứ tự)
 1. ...
@@ -78,7 +80,7 @@ Không bỏ cổng duyệt; không ghi "Hoàn thành" khi verifier chưa kết l
 
 # BÁO CÁO CUỐI
 Kết quả / Thay đổi / Kiểm chứng / Còn lại / Tiếp theo.
-Cập nhật PROJECT_STATUS.md và HANDOVER.md (kèm mục "Cần mang về Claude Chat bàn").
+Cập nhật PROJECT_STATUS.md và HANDOVER.md (kèm mục câu hỏi cho chủ dự án).
 ```
 
 ## Quy tắc đặt tên checkpoint

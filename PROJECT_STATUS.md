@@ -1,5 +1,147 @@
 # PROJECT_STATUS
 
+## CP-BAN-DO-LA-BAN (2026-12-04) — Bản đồ xoay theo hướng điện thoại (nút la bàn)
+
+**Kết quả: Hoàn thành DoD 1–6. Verifier ĐẠT ngay vòng 1, rà diff không có mục Chặn. Phase giữ nguyên: Chuẩn bị → chờ Phase 0. Nhánh `chore/buoc-0-bao-toan`, CHƯA commit. CHƯA thử trên điện thoại thật.**
+
+- Nút `#mf-compass` "Xoay theo hướng" nằm trong `#mf-fabs`:
+  - bật lên thì bản đồ quay để hướng điện thoại đang chỉ nằm ở phía trên màn hình (heading-up), kể cả khi đang dẫn đường;
+  - giữ lâu nút để căn hướng bằng một mốc; độ lệch chỉ giữ trong RAM.
+- Mã:
+  - mới `src/ui/compass_view.js` (hàm thuần);
+  - khối `_compass*` trong `src/main.js`;
+  - 2 dòng CSS, 1 nút trong `index.html`, 1 dòng README;
+  - `package.json` chỉ đổi `scripts.test`.
+- Kiểm chứng:
+  - `npm test` 236/236 (thêm 14 test trong `tests/compass_view.test.mjs`).
+  - `npm run build` đạt.
+  - `npm run validate` 0 lỗi, 1 cảnh báo cũ.
+  - `node --check` đạt cho 3 file.
+  - Preview 390×844, giả lập `deviceorientationabsolute`:
+    - heading 0°→90° làm camera xoay ≈ 90°;
+    - khoảng cách camera–target không đổi (121,3073);
+    - kéo bản đồ thì tắt; bấm lại nút thì gỡ listener;
+    - 3 s không có mẫu thì hiện toast rồi tắt;
+    - trang không an toàn thì hiện toast cần HTTPS;
+    - console không có lỗi.
+- Lệch câu chữ prompt (chủ dự án **đã chấp nhận** ngày 2026-12-04):
+  - tắt khi kéo quá 6 px, thay vì `controls 'start'`;
+  - chỉ bỏ mẫu khi máy úp mặt xuống, thay vì khi máy nằm phẳng.
+- Còn lại:
+  - `northAngleDeg` = 0 (Cần xác nhận);
+  - iOS có tự bù màn hình ngang hay chưa (Cần xác nhận);
+  - căn hướng bằng mốc chưa kiểm trên preview.
+- Báo cáo: `docs/agent-runs/2026-12-04-1111-ban-do-xoay-theo-la-ban.md`.
+
+## CP-QUYET-DINH-2026-12-04 (2026-12-04) — Bỏ Claude Chat, ghi 4 quyết định, đổi tên tầng, logo làm biểu tượng
+
+**Kết quả: Hoàn thành mục A–D. Verifier ĐẠT ngay vòng 1, rà diff không có mục Chặn. Phase vẫn là Chuẩn bị → chờ Phase 0. Nhánh `chore/buoc-0-bao-toan`, CHƯA commit.**
+
+- Quy trình làm việc: chỉ dùng Claude Code, không dùng Claude Chat. Đã sửa `CLAUDE.md` và 9 file quy trình.
+- `ROADMAP.md` có thêm mục "Quyết định 2026-12-04":
+  - công khai bản web, kể cả 2 jpg trong `public/brand/`;
+  - F1 là "Tầng trệt";
+  - spike Nhánh 2 làm trước Phase 0, chủ dự án tự đăng ký Apple Developer;
+  - biểu tượng dùng cả logo ngang.
+- `data/floors.json` chỉ đổi 9 trường `name`; `tools/generate_data.mjs` sửa cho khớp.
+- Biểu tượng sinh bằng `tools/gen_app_icons.ps1`.
+- `vite.config.js` emit 2 jpg; `.gitignore` bỏ dòng loại `public/brand/*.jpg`.
+- Kiểm chứng:
+  - `npm test` 222/222.
+  - `npm run validate` 0 lỗi, 1 cảnh báo cũ.
+  - `npm run build` đạt; `dist/brand` có 2 jpg, có 3 icon và manifest.
+  - `node --check` đạt cho 4 file.
+  - Preview 390×844: thanh tầng "Tầng trệt / Tầng 1 / Tầng 2"; tài nguyên trả 200.
+- Còn lại:
+  - logo gốc nhỏ (316×97) nên icon 512 hơi mềm;
+  - build nặng thêm khoảng 1 MB;
+  - chưa thử trên iPhone thật, chưa deploy, chưa commit.
+- Báo cáo: `docs/agent-runs/2026-12-04-1024-bo-claude-chat-va-chot-4-quyet-dinh.md`.
+
+## CP-NHANH1-SAFARI-IPHONE (2026-12-04) — Dùng thử trên iPhone qua Safari: báo rõ khi không có Web Bluetooth, thêm manifest và biểu tượng
+
+**Kết quả: Hoàn thành B1, B2, B4, B5; bỏ B3 tên tầng (Q1 mặc định). Verifier ĐẠT vòng 1; rà soát không có mục Chặn. Phase giữ nguyên: Chuẩn bị → chờ Phase 0. Nhánh `chore/buoc-0-bao-toan`, CHƯA commit.**
+
+- `?beacon=real` trên trình duyệt không có `navigator.bluetooth` sẽ hiện toast hướng dẫn quét QR hoặc chọn vị trí thủ công và không tải module beacon (`src/main.js`, `_startBLEAdapter`). Đã thêm `public/app.webmanifest`, `public/icons/*.png` (sinh bằng `tools/gen_app_icons.mjs`, Node thuần), 5 thẻ trong `<head>` của `index.html`, emit vào `dist` qua `vite.config.js` (`copyPublicDir` vẫn `false`), mục README "Dùng trên iPhone (Safari)" và `tests/ios_safari.test.mjs`.
+- Kiểm chứng:
+  - `npm test` 221/221.
+  - `npm run build` đạt; `dist` có manifest và 3 icon, không có `.local.json`/jpg.
+  - `npm run validate` 0 lỗi, 1 cảnh báo cũ.
+  - `node --check` đạt cho 3 file.
+  - Preview dev 390×844, giả lập không có bluetooth: toast đúng, 0 lỗi, không tải adapter. `/?at=F1_R001` vẫn chạy. Manifest và icon trả 200.
+  - Diff 5 file (+25/−1); không có UUID/MAC/token.
+- Còn lại: chưa thử trên iPhone thật (Màn hình chính, biểu tượng, PDR, NFC); chưa deploy; chưa commit. Báo cáo: `docs/agent-runs/2026-12-04-1004-nhanh-1-safari-iphone.md`; prompt: `docs/prompts/2026-12-04-nhanh-1-safari-iphone.md`.
+
+## CP-BUOC0-BAO-TOAN (2026-12-03) — Bảo toàn công việc chưa commit và dọn nền (không đổi hành vi ứng dụng)
+
+**Kết quả: Hoàn thành (verifier ĐẠT, reviewer SẠCH, không Chặn). Phase giữ nguyên: Chuẩn bị → chờ Phase 0 (DoD Phase 0 chưa đạt). Nhánh `chore/buoc-0-bao-toan` có 2 commit trên `5ffc09c`; `main` vẫn ở `5ffc09c`; CHƯA push, CHƯA merge.**
+
+- Commit `d550297`: bảo toàn 11 file đã sửa, `src/nav/route_walk.js`, `src/positioning/pdr.js`, `src/positioning/pdr_motion.js`, 3 test mới, tài liệu agent-runs/prompts phiên 2026-11. Commit `73288ae`: thêm `tests/pdr.test.mjs` và `tests/scan_beacon_map.test.mjs` vào `npm test`; sửa README dòng 3, ghi chú ROADMAP câu 14, di chuyển 2 dòng bảng trong `docs/HARDWARE.md`; xóa `tests/streetview.test.mjs` (hỏng do thiếu `data/layout-schematic.json`; khôi phục được từ `5ffc09c`).
+- Kiểm chứng (verifier tự chạy lại): `npm test` 216/216 (baseline 197 + 19); `npm run build` đạt (cảnh báo chunk >500 kB có từ trước); `npm run validate` 0 lỗi + 1 cảnh báo cũ (27 node không tới từ F1_N019); `node --check` đạt cho `main.js`, `route_walk.js`, `pdr.js`, `pdr_motion.js`. Quét dòng thêm: không có UUID đầy đủ, MAC, `.local.json` hay token.
+- Còn lại: `.agents/` và `AGENTS.md` chưa theo dõi (Q2 = Không); `HANDOVER.md`/`PROJECT_STATUS.md` vẫn nhắc 4 ký tự đầu của UUID thật và lịch sử cũ giữ tiền tố đầy đủ ở HANDOVER (Q1 = Không, không che, không viết lại lịch sử); `HUONG_DAN.md:197` có UUID ví dụ không khớp UUID thật, nên đổi sang placeholder; tài liệu cũ vẫn nhắc `streetview.test.mjs` đã xóa; chưa thống nhất tên tầng F1 ("Tầng trệt" ở `src/ui/floorScope.js` và "Tầng 1" ở `data/floors.json`). Logic PDR/route_walk chưa kiểm trên thiết bị thật. Báo cáo: `docs/agent-runs/2026-12-03-1524-buoc-0-bao-toan-va-don-nen.md`; prompt: `docs/prompts/2026-12-03-buoc-0-bao-toan-va-don-nen.md`.
+
+## CP-PDR-PROTOTYPE (2026-11-27) — Prototype định vị theo bước chân từ mốc đã chọn
+
+**Kết quả: Hoàn thành prototype và kiểm thử (verifier ĐẠT, reviewer không còn Chặn). Phase dự án giữ nguyên: Chuẩn bị → chờ Phase 0. Chưa thử trên điện thoại thật, chưa đo sai số thực địa.**
+
+- Chế độ opt-in `?pdr=1` cho mobile web, không cần chọn đích. Chọn mốc QR/chọn tay, căn hướng bằng mốc kế tiếp cùng tầng, hiệu chỉnh độ dài bước rồi theo dõi cảm biến. Điểm ước lượng hỗ trợ đi thẳng, rẽ, quay đầu và giữ tại giao lộ mơ hồ. Dữ liệu chỉ trong RAM, tách khỏi PositionProvider và tiến độ tuyến. Chế độ mock giữ ưu tiên.
+- File mã: `src/positioning/pdr.js`, `src/positioning/pdr_motion.js`, `tests/pdr.test.mjs`; sửa cục bộ `src/main.js`, `index.html`. Tracking tiếp tục ở S2/S3 khi bản đồ mở và có nút dừng.
+- Kiểm chứng: `node --check` bốn file JS đạt; `node --test tests/pdr.test.mjs` 13/13; `npm test` 197/197; `npm run validate` 0 lỗi + 1 cảnh báo cũ (27 node không tới từ F1_N019); `npm run build` đạt với cảnh báo bundle >500 kB; `git diff --check` đạt. Preview cảm biến tổng hợp 390×844 kiểm tra bước thẳng, rẽ, dừng và đặt lại mốc; verifier ĐẠT, reviewer Không còn Chặn.
+- Còn lại: kiểm tra Safari/Home Screen trên iPhone, Chrome trên Android và đo hành lang 10–20 m có góc rẽ. Chưa xác nhận tương thích hoặc sai số ngoài thiết bị giả lập. Báo cáo: `docs/agent-runs/2026-11-27-1523-trien-khai-pdr.md`; prompt: `docs/prompts/2026-11-27-trien-khai-pdr-thu-nghiem.md`.
+
+## CP-DEMO-WALK (2026-11-25) — Demo điện thoại: chấm "Bạn ở đây" tự đi mượt dọc tuyến ở S3 (thay cho chọn mốc/dịch chuyển)
+
+**Kết quả: Hoàn thành phần mã và kiểm thử tự động (verifier ĐẠT sau 1 vòng sửa, reviewer không có "Chặn"). CHƯA thử trên điện thoại thật, CHƯA thử `prefers-reduced-motion` trong trình duyệt. Phase dự án không đổi (Chuẩn bị → chờ Phase 0).**
+
+- Yêu cầu: lúc demo ở điện thoại, vị trí di chuyển từ từ từ điểm xuất phát đến điểm đến, không "chọn mốc tới" hay dịch chuyển. Làm đúng ba đề xuất mặc định trong prompt đã duyệt (`docs/prompts/2026-11-25-demo-di-chuyen-muot.md`): chỉ vị trí demo (chọn tay hoặc `?mock=1`) ở mobile S3; tự đi khi vào S3 (trừ `prefers-reduced-motion`) + nút Tạm dừng/Tiếp tục, tốc độ = kẹp(tổng/30 s, 2–8 m/s), dừng 1,5 s khi đổi tầng; bỏ nút "Đã tới mốc này". Người dùng chưa trả lời riêng ba câu hỏi nên đây là **đề xuất mặc định, cần chủ dự án xác nhận**.
+- Thay đổi: MỚI `src/nav/route_walk.js` (module thuần), MỚI `tests/route_walk.test.mjs` (23 test), `src/main.js` (+153/−26 cùng index.html/package.json; walker tick đặt trước `controls.update()` và trước cổng `quality.shouldRender()` trong `animate()`; chấm/đường đã đi/camera dùng chung một điểm walker), `index.html` (bỏ `#mf-next`, thêm `#mf-walk`), `package.json` (chỉ `scripts.test`), `HUONG_DAN.md` 12.D (khối hướng dẫn). Walker chỉ ĐỌC `positionProvider.current()`, không ghi/lưu/log vị trí, trạng thái chỉ trong RAM. Không đổi `data/`, `vite.config.js`, `mobile-flow.css`, lockfile. Sao lưu `*.bak-2026-11-25-*` (gitignored).
+- Kiểm chứng (verifier tự chạy): `npm test` 197/197 (baseline 174, thêm 23); `node --check` 3 file OK; `npm run build` OK; `npm run validate` 0 lỗi/1 cảnh báo dữ liệu đồ thị có sẵn ("27 nút không thể đến từ F1_N019"); test tĩnh chịu CRLF (bản sao CRLF 23/23; bỏ bản sửa thì 7 test fail); quét UUID/secret không thấy.
+- Kiểm chứng trình duyệt tích hợp (đội trưởng, 390×844, `?mock=1`): chấm đi mượt (còn 74→…→2 m), dừng ~1,5 s ở cầu thang rồi sang tầng mới, "Bạn đã đến nơi" + "Đi lại", Tạm dừng/Tiếp tục đúng, console sạch. **Trung thực:** pane trình duyệt đang ẩn nên `requestAnimationFrame` cho 0 khung; đã tạm cài shim `setTimeout` để lấy mẫu rồi tải lại trang gỡ shim. Giới hạn môi trường, không phải lỗi mã.
+- **Cần xác nhận / chưa kiểm:** điện thoại thật (cảm ứng, hiệu năng, pin); `prefers-reduced-motion`; bám camera trên thiết bị thật; vị trí thật chen ngang lúc đang đi (chỉ kiểm bằng test tĩnh + đọc mã). Ghi chú: camera có thể lệch ≈ tốc độ × 0,28 s sau tween bay (thẩm mỹ); vị trí thật độ tin cậy thấp không còn cách bấm tay qua mốc vì đã bỏ nút; cạnh đổi tầng dài 0 sẽ làm `pointAt` mơ hồ (dữ liệu hiện tại không có, mọi cạnh 3,6 m); `tests/scan_beacon_map.test.mjs` vẫn chưa nằm trong `npm test` (việc có sẵn).
+- Không commit/push/deploy, không cài dependency, không đụng secret/UUID, không Burn/Program. Báo cáo: `docs/agent-runs/2026-11-25-1525-demo-di-chuyen-muot.md`.
+
+## CP-DEMO-SCAN-BRIDGE (2026-11-25) — Sửa `/scan/` và gom một server `dev:lan` để demo cầu nối BLE → điện thoại
+
+**Kết quả: Hoàn thành phần mã/dữ liệu/vận hành (verifier ĐẠT, reviewer SẠCH, không có "Chặn"). CHƯA kiểm: nút "Bắt đầu quét" (Web Bluetooth) sau khi bật cờ Chrome; điện thoại thật. Phase dự án không đổi (Chuẩn bị → chờ Phase 0).**
+
+- Ba nguyên nhân gốc của demo không chạy, đã xác nhận bằng thử thật trước khi sửa: (1) hai Vite cùng giữ cổng 5173 (`npm run dev` ở `[::1]`, `dev:lan` cũ ở `0.0.0.0`) → kho mã ghép cặp `_relaySessions` (RAM, theo từng tiến trình) bị tách đôi: laptop tạo mã ở instance này, điện thoại poll instance kia → `code-not-found`; (2) `scan/index.html` tải cứng `/data/beacon-map.json` (placeholder) nên khóa beacon thật không khớp, laptop không xác định phòng và không đẩy lên relay; (3) `roomId` `F1_R101` trong `data/beacon-map.local.json` không có trong `data/rooms.json` nên điện thoại bỏ qua im lặng.
+- Thay đổi: `scan/index.html` (+9/−10) nạp bản đồ qua helper chung `src/positioning/load_beacon_map.js` (ưu tiên `beacon-map.local.json`, fallback placeholder) ở cả luồng "Bắt đầu quét" và luồng "Kết nối cầu nối BLE"; hàm cục bộ đổi tên `loadScanBeaconMap()`; ngưỡng, WebSocket `ws://127.0.0.1:8765`, giao diện giữ nguyên. MỚI `tests/scan_beacon_map.test.mjs` (6 test tĩnh). `data/beacon-map.local.json` (gitignored): `roomId` F1_B01 `F1_R101` → `F1_R001` (chỉ đổi `roomId`). `HUONG_DAN.md` mục 12.C thêm khối "Lưu ý khi chạy với beacon thật". Sao lưu `*.bak-2026-11-25` / `-2` / `-3`. Không đổi `package.json`, `vite.config.js`, `src`, `bench`, `tools`, `data` (tracked).
+- Vận hành: dừng cả hai Vite cũ, chạy MỘT `npm run dev:lan` (cổng 5173, `0.0.0.0`) trong một cửa sổ PowerShell riêng; bridge `127.0.0.1:8765` giữ nguyên. Không đổi tường lửa (đã có rule Inbound Allow cho `node.exe` trên profile Public).
+- Kiểm chứng (verifier tự chạy lại): `diagnose_beacons.py --duration 12` → F1_B01 KHỚP, RSSI -50.7 dBm, 0.2 gói/giây; chỉ một tiến trình lắng nghe 5173; relay dùng chung (tạo mã ở localhost, poll từ IP LAN: `no-data-yet` → sau push `found:true` roomId `F1_R001`); push từ IP LAN → 403; `beacon-map.local.json`/`beacons.local.json` từ IP LAN → 403, từ loopback → 200; `npm test` 174/174; test mới 6/6 (bản `scan/index.html` cũ fail 4/6 điều kiện); `npm run validate` 0 lỗi/1 cảnh báo cũ; `npm run build` OK; `node --check` OK (cả script inline). Quét không thấy UUID đầy đủ ở các file đổi/mới.
+- Kiểm chứng E2E (đội trưởng, trình duyệt tích hợp): trang `/scan/` thật + beacon thật, "Kết nối cầu nối BLE" → mã 6 số, bridge kết nối, relay trả `found:true` `F1_R001` từ IP LAN sau ~5 s. Giả lập điện thoại (viewport 375×812, mở bằng IP LAN): panel "Cầu nối máy quét BLE (demo)" nhập mã → "Vị trí từ máy quét (demo): Phòng chưa đặt tên F1-1" và marker "Bạn ở đây". **Lưu ý trung thực:** trong lần giả lập, tab laptop bị trình duyệt tạm dừng khi ở nền nên phía điện thoại nhận dữ liệu từ một vòng lặp lệnh đẩy `F1_R001` mỗi 2 giây (từ 127.0.0.1), không phải do trang `/scan/` tự đẩy liên tục. Đây không phải thiết bị thật.
+- Ghi chú rút ra: mục "chưa kiểm instance `dev:lan` cũ có chặn `/data/beacons.local.json`" ở CP-BEACON-RUN-RAM đã được kiểm: 403 từ IP LAN (instance hiện tại). Console điện thoại giả lập có 1 lỗi 403 từ `GET /api/beacons/placements` (route chỉ loopback, có từ trước, không ảnh hưởng demo).
+- **Cần xác nhận / việc tay của chủ dự án:** (a) nút "Bắt đầu quét" trên `/scan/` cần bật `chrome://flags/#enable-experimental-web-platform-features`, khởi động lại Chrome, cấp quyền Bluetooth; đội không bật/kiểm được, nên "Quét thất bại" ở nút này chỉ hết khi bật cờ; (b) điện thoại thật cùng Wi-Fi vào được link "Network:" của `dev:lan`: chưa thử; (c) thời gian chờ 15–30 s để laptop hiện phòng (3 mẫu liên tiếp ở 0.1–0.2 gói/giây): suy từ mã và số đo, chưa đo độc lập; (d) mã ghép cặp mất khi Vite khởi động lại; (e) `tests/scan_beacon_map.test.mjs` chưa nằm trong script `npm test` (`package.json:14`; ngoài phạm vi) → quyết định mở; (f) `roomName` trong `beacon-map.local.json` còn "Phòng thử nghiệm" (không ảnh hưởng điện thoại, tên lấy từ `rooms.json`).
+- Không commit/push, không cài dependency, không Burn/Program, không đổi tường lửa. Không tạo báo cáo `docs/agent-runs/`. Prompt đã duyệt: `docs/prompts/2026-11-25-demo-scan-cau-noi-ble-dev-lan.md`.
+
+## CP-BEACON-RUN-RAM (2026-11-25) — Beacon TEL0149 chạy Run in RAM, sẵn sàng để gán trên bản đồ 3D
+
+**Kết quả: Hoàn thành (verifier ĐẠT, reviewer không có "Chặn"). CHƯA gán beacon; CHƯA kiểm trực quan trang gán trên bản đồ 3D. Phase dự án không đổi (Chuẩn bị → chờ Phase 0).**
+
+- Beacon `F1_B01` (tầng F1, major 1, minor 1, UUID bắt đầu `f673`) nạp bằng NanoBeaconConfigTool v3.3.4 qua CP210x/COM7: 1 bộ phát iBeacon, chu kỳ 1000 ms, Tx Power Level 0 dBm (trước đó -1), Set #2/#3 tắt, địa chỉ BLE giữ mặc định. Bấm **Run in RAM** (Done 100%, có ảnh chụp lúc làm, không lưu vào repo); **KHÔNG Burn**. Cấu hình mất khi mất nguồn.
+- Measured Tx Power: ô trống trong công cụ, đã nhập -59 → **Cần xác nhận** (chưa đo hiệu chỉnh).
+- `diagnose_beacons.py --duration 10`: `F1_B01` ở mục KHỚP, RSSI trung bình -52.0 dBm, 0.2–0.3 gói/giây (Windows quét BLE thưa dù chu kỳ 1000 ms).
+- Baseline và kiểm cuối: `npm test` 174/174; `npm run validate` 0 lỗi/1 cảnh báo cũ; 2 bộ unittest Python pass (13/13 và 24/24). Không chạy `npm run build` (không sửa mã).
+- Chạy: `npm run dev` (Vite 5.4.21, loopback) và bridge `127.0.0.1:8765`, mỗi cái một cửa sổ PowerShell riêng; `/` và `/beacon-admin.html` trả 200; trình duyệt mặc định đã mở `http://localhost:5173` (chưa nhìn trực quan). `beacon-admin` nguồn Bridge nhận RSSI thật -52 dBm (xác minh qua DOM vì pane trình duyệt đang ẩn); mặc định trang là "Mock Replay", phải chọn Bridge.
+- venv bridge tạo lại bằng **Python 3.13.17** (bleak 0.22.3, websockets 13.1) vì bleak 0.22.3 không cài được trên Python 3.15 của hệ thống. Venv bridge cần Python 3.9–3.13; `tools/beacon_bridge/README.md` còn ghi "3.9+" (chưa sửa). Bản venv cũ sao lưu bằng cách chép: `tools/beacon_bridge/.venv.bak-2026-11-25` (không đổi tên được: Access denied).
+- Dữ liệu local (gitignored): `data/beacons.local.json` KHÔNG đổi (mảng 1 phần tử, x/z = null, chờ gán). `data/beacon-map.local.json` được bọc thành mảng và đổi key sang `<uuid>-1-1` đúng `F1_B01` (sao lưu `.bak-2026-11-25`); bước bọc mảng do executor làm thêm ngoài B6 nhưng đúng dạng `bench/beacon-source.js:236` đọc.
+- Ngoại lệ DoD 3: `validate_beacons.py` còn exit 1 chỉ vì x/z null (không bịa tọa độ); sẽ exit 0 sau khi chủ dự án gán.
+- `roomId` `F1_R101` trong `beacon-map.local.json` **không có** trong `data/rooms.json` → không đoán; chủ dự án chọn phòng đúng khi gán.
+- Cổng 5173 còn một Vite `dev:lan` cũ (`0.0.0.0:5173`) của chủ dự án, không tắt; `localhost` có thể trỏ vào instance này hoặc instance `npm run dev` mới. Route gán chỉ nhận loopback, nhưng chưa kiểm instance cũ có chặn file `/data/beacons.local.json` (chứa UUID) với máy khác trong LAN hay không.
+- Hai tiến trình NanoBeaconConfigTool đang mở (bản gốc thu nhỏ, bản mới đang kết nối); để nguyên.
+- Không tạo file báo cáo `docs/agent-runs/` (thư mục không gitignore; giữ `git status` đúng 3 file). Prompt đã duyệt: `docs/prompts/2026-11-25-chay-beacon-den-buoc-F.md`.
+- Rà soát: 8 ký tự đầu của UUID đã có sẵn trong HANDOVER.md đã commit (mục câu hỏi mở), không phải do phiên này; quét các file đổi trong phiên không thấy UUID đầy đủ.
+- Chưa làm (ngoài phạm vi): gán beacon/phòng, đo hiệu chỉnh, thử tắt beacon, demo LAN/điện thoại, Burn.
+
+## CP-GITHUB-PUBLISH (2026-11-25) — Đưa mã nguồn lên GitHub (commit đầu tiên)
+
+**Kết quả: Hoàn thành thao tác Git. Phase dự án không đổi.**
+
+- Repo trước đó chưa có commit nào, không có nhánh phụ để gộp. Đã đổi `master` → `main`, commit đầu tiên `5ffc09c` (188 file), push lên `origin/main` (`QuocHuy-Dev-FS/Hospital-Indoor-Navigation`). `git ls-remote origin` khớp HEAD. Không force push.
+- `.gitignore` thêm: `*.bak-*`, `assets/models/*.glb`, `data/survey/`, `public/brand/*.jpg` (bản cũ: `.gitignore.bak-2026-11-25`). File vẫn còn trên đĩa, không vào Git.
+- Kiểm chứng trước commit: `npm test` 174/174; `npm run build` OK; `npm run validate` 0 lỗi/1 cảnh báo cũ. Danh sách stage không có `*.local.json`, `allowlist.json`, `.env`, `settings.local.json`, file đo `.csv`; quét UUID chỉ thấy giá trị mẫu, quét khóa/mật khẩu không thấy gì.
+- Còn lại: repo GitHub đang **public**; `data/nodes.json`, `rooms.json`… (bố trí phòng) vẫn nằm trong commit. Máy khác clone về thiếu 6 mô hình `.glb` nên bản đồ 3D mặc định không tải được cho đến khi chép sang.
+- Phần việc ngày 2026-11-11 (giấy khám/lịch trình: `docs/prompts/2026-11-11-giay-kham-lich-trinh.md`; kịch bản quay màn hình: `docs/agent-runs/2026-11-11-1048-kich-ban-quay-man-hinh.md`) **chưa có checkpoint riêng** ở file này. Số test tăng từ 140 lên 174 so với CP-BEACON-PLACE-3D. Cần xác nhận phạm vi thực hiện trước khi ghi checkpoint.
+
 ## CP-BEACON-PLACE-3D (2026-11-09) — Chế độ "Gán beacon" trên bản đồ 3D (chỉ dev)
 
 **Kết quả: Hoàn thành phần mã/test/route (verifier ĐẠT, reviewer không có "Chặn"). CHƯA kiểm trực quan trình duyệt; CHƯA xác nhận khớp chỗ gắn thật. Phase dự án không đổi.**
