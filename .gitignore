@@ -23,8 +23,13 @@ dist/
 build/
 coverage/
 
-# Claude Code local settings
-.claude/settings.local.json
+# Cấu hình và tài liệu nội bộ của Claude Code / agent – chỉ giữ ở máy, không đưa lên GitHub
+.claude/
+CLAUDE.md
+AGENTS.md
+.agents/
+docs/agent-runs/
+docs/prompts/
 
 # Dữ liệu bệnh viện chưa được phép công bố
 assets/floorplans/*
@@ -34,9 +39,6 @@ data/sample/
 
 # Debug overlays (sinh bởi pipeline)
 assets/floorplans/_debug/
-
-# KHÔNG ignore skills tùy chỉnh
-!.claude/skills/
 
 # Cấu hình beacon thật — KHÔNG commit (chứa UUID/Major/Minor thật)
 data/beacon-map.local.json
