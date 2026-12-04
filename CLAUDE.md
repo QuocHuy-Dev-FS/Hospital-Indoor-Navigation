@@ -4,12 +4,12 @@ Dự án: **Hospital Indoor Navigation – Bệnh viện Quân y 7A** (dẫn đ�
 
 ## 1. Phân vai (quan trọng)
 
-- **Claude Chat** (project "Hospital Indoor Navigation"): bàn ý tưởng, lập kế hoạch, phân tích phương án, nghiên cứu công nghệ, soạn/tinh chỉnh prompt. **Không thực thi code trong repo.**
-- **Claude Code trong Antigravity (bạn)**: thực thi ở Antigravity hoặc qua hin-executor: đọc/sửa file, chạy lệnh, kiểm thử, build, Git.
+- Từ 2026-12-04 không dùng Claude Chat nữa: bàn ý tưởng, lập kế hoạch, phân tích phương án, nghiên cứu, soạn prompt và thực thi đều làm trong Claude Code.
+- **Claude Code (bạn, trong Antigravity hoặc Claude Desktop)**: bàn phương án, lập kế hoạch và thực thi: đọc/sửa file, chạy lệnh, kiểm thử, build, Git.
 - **Đội thực thi trong Claude Desktop** (lệnh `/hin <yêu cầu>`, xem `.claude/commands/hin.md`): phiên chính làm đội trưởng, điều phối `hin-planner` (lập prompt) → `hin-executor` (thực thi) → `hin-verifier` (kiểm thử độc lập). Cổng duyệt bắt buộc: chỉ thực thi khi người dùng gõ đúng "HÃY THỰC THI PROMPT NÀY".
 - Prompt người dùng dán vào là **chỉ thị thực thi đã lập kế hoạch**. Làm đúng phạm vi, không tự mở rộng.
-- Cần quyết định kiến trúc, đổi phương án hoặc làm rõ yêu cầu → **DỪNG**, ghi vào mục "Câu hỏi mở" của `ROADMAP.md` (hoặc `HANDOVER.md`), báo người dùng mang về Chat.
-- Cuối mỗi phiên: cập nhật `PROJECT_STATUS.md` và `HANDOVER.md` đủ chi tiết để chép sang Chat mà không phải giải thích lại.
+- Cần quyết định kiến trúc, đổi phương án hoặc làm rõ yêu cầu → **DỪNG**, ghi vào mục "Câu hỏi mở" của `ROADMAP.md` (hoặc `HANDOVER.md`) và hỏi thẳng người dùng trong phiên.
+- Cuối mỗi phiên: cập nhật `PROJECT_STATUS.md` và `HANDOVER.md` đủ chi tiết để phiên sau tiếp tục mà không phải giải thích lại.
 
 ## 2. Đầu mỗi phiên
 
@@ -48,7 +48,7 @@ Kết quả: Hoàn thành / Một phần / Chưa
 Thay đổi: <file/thành phần>
 Kiểm chứng: <lệnh đã chạy + kết quả thật>
 Còn lại: <lỗi, giới hạn, giả định, câu hỏi mở>
-Tiếp theo: <bước kế; việc cần mang về Claude Chat>
+Tiếp theo: <bước kế; câu hỏi cho chủ dự án>
 ```
 
 ## 6. Tài liệu liên quan

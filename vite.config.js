@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { defineConfig } from 'vite';
 import { addPlacementRoutes } from './tools/beacon_placement_server.mjs';
 
-// Chỉ đóng gói dữ liệu mẫu và font công khai; public/ có thể chứa ảnh local.
+// Chỉ đóng gói dữ liệu mẫu, font và ảnh thương hiệu được phép công khai (liệt kê tường minh).
 const publicData = [
   'coordinate_system.json',
   'floors.json',
@@ -16,6 +16,8 @@ const publicData = [
   'visit_plans.sample.json',
 ];
 const appIcons = ['apple-touch-icon.png', 'icon-192.png', 'icon-512.png'];
+// Logo và ảnh trang chào (index.html) — chủ dự án cho công khai từ 2026-12-04.
+const brandImages = ['quan-y-7a-logo.jpg', 'quan-y-7a-care.jpg'];
 
 // ─── In-memory relay store (dev only) ────────────────────────────────────────
 // Laptop pushes {code, roomId, floorId, confidence, timestamp} here.
@@ -113,8 +115,12 @@ export default defineConfig({
           const source = await readFile(new URL(`./public/${fileName}`, import.meta.url));
           this.emitFile({ type: 'asset', fileName, source });
         }
-        // Web manifest và biểu tượng "Thêm vào Màn hình chính" (sinh bởi tools/gen_app_icons.mjs).
-        for (const fileName of ['app.webmanifest', ...appIcons.map((n) => `icons/${n}`)]) {
+        // Web manifest, biểu tượng "Thêm vào Màn hình chính" (sinh bởi tools/gen_app_icons.ps1) và ảnh thương hiệu.
+        for (const fileName of [
+          'app.webmanifest',
+          ...appIcons.map((n) => `icons/${n}`),
+          ...brandImages.map((n) => `brand/${n}`),
+        ]) {
           const source = await readFile(new URL(`./public/${fileName}`, import.meta.url));
           this.emitFile({ type: 'asset', fileName, source });
         }

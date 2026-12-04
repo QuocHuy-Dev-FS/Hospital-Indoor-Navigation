@@ -1,9 +1,19 @@
 # ROADMAP – Hospital Indoor Navigation (Bệnh viện Quân y 7A)
 
-**Quy ước:** `[CHAT]` = làm ở Claude Chat (lập kế hoạch, nghiên cứu, soạn prompt). `[AG]` = làm ở Claude Code trong Antigravity (thực thi). `[USER]` = việc của chủ dự án (khảo sát, cung cấp dữ liệu, phê duyệt).
+**Quy ước:** `[CHAT]` = lập kế hoạch, nghiên cứu, soạn prompt (từ 2026-12-04 làm trong Claude Code, không dùng Claude Chat nữa; giữ nhãn cũ cho gọn). `[AG]` = làm ở Claude Code trong Antigravity (thực thi). `[USER]` = việc của chủ dự án (khảo sát, cung cấp dữ liệu, phê duyệt).
 Chỉ làm **phase hiện tại**. Không chuyển phase khi chưa đạt DoD. Chỗ chưa biết ghi **Cần xác nhận**.
 
 **Phase hiện tại:** Chuẩn bị (khung tài liệu hoàn tất) → chờ bắt đầu Phase 0.
+
+### Quyết định 2026-12-04 (chủ dự án)
+
+1. Không làm việc với Claude Chat nữa. Bàn phương án, lập kế hoạch và thực thi đều làm trong Claude Code (`CLAUDE.md` §1, `docs/WORKFLOW.md`).
+2. Công khai bản web, gồm cả logo `public/brand/quan-y-7a-logo.jpg` và ảnh trang chào `public/brand/quan-y-7a-care.jpg` (đưa vào repo và bản build).
+3. Tầng F1 gọi là "Tầng trệt"; F<n> gọi là "Tầng <n-1>" (`data/floors.json`, `tools/generate_data.mjs`, khớp `src/ui/floorScope.js`). Không đổi ID tầng.
+4. Nhánh 2 (Capacitor + đọc beacon trên iPhone): chạy spike trước Phase 0. Chủ dự án tự đăng ký Apple Developer (tài khoản cá nhân). Spike cần prompt riêng và duyệt cài dependency.
+5. Biểu tượng "Thêm vào Màn hình chính" dùng cả logo ngang thu nhỏ trên nền trắng vuông (`tools/gen_app_icons.ps1`).
+
+Ghi chú: Spike Nhánh 2 là ngoại lệ được chủ dự án cho phép trước Phase 0, không phải chuyển phase; Phase hiện tại vẫn là Chuẩn bị.
 
 ---
 
@@ -264,11 +274,12 @@ Chỉ làm **phase hiện tại**. Không chuyển phase khi chưa đạt DoD. C
 25. **[CP0-FLOORPLAN-STRATEGY – 2026-11-02]** Chờ bệnh viện cho phép chụp sơ đồ thoát nạn PCCC tầng 1 (F1) và tầng 2 (F2). Khi có xác nhận → thực hiện Phương án A theo `docs/FLOORPLAN_REQUEST.md` mục 5.
 26. **[CP-UI-MOBILE-FLOW – 2026-11-02]** HTTPS cho điện thoại khi dev (mkcert + Vite https hay reverse proxy)? Chưa cài; cần duyệt công cụ.
 27. **[CP-UI-MOBILE-FLOW – 2026-11-02]** Tọa độ geofence khuôn viên BV 7A (polygon hay tâm + bán kính), ai xác nhận? Hiện `data/geofence.json` ở `unconfigured`.
-28. **[CP-UI-MOBILE-FLOW – 2026-11-02]** App native để đọc beacon trên iPhone (Safari không có Web Bluetooth)?
+28. **[CP-UI-MOBILE-FLOW – 2026-11-02]** App native để đọc beacon trên iPhone (Safari không có Web Bluetooth)? → **Đã chốt hướng thử 2026-12-04:** spike Nhánh 2 (Capacitor) trước Phase 0, xem "Quyết định 2026-12-04" mục 4. Nền tảng chính thức vẫn chốt ở Phase 1 (câu 3).
 29. **[CP-UI-MOBILE-FLOW – 2026-11-02]** Ngưỡng độ tin cậy 0,5 / 15 s / timeout GPS 8 s cần đo thực; `ble_adapter` chưa trả confidence; dữ liệu chưa có trường "khoa"; bản build có phục vụ `/data/*.json` không?
 30. **[CP-BEACON-MAP-PLAN – 2026-11-02]** Khóa khớp beacon: yêu cầu ghi `UUID:Major:Minor` nhưng code (`beaconToKey`, `bridge.py`, `iBeaconKey`) dùng `<uuid>-<major>-<minor>` (gạch ngang). Giữ gạch ngang hay đổi? Chưa đổi.
 31. **[CP-BEACON-MAP-PLAN – 2026-11-02]** Tọa độ F1_B01 (10.0, 3.2, h 2.0) trùng ví dụ `docs/DATA_MODEL.md:57`; đã đo thật chưa? Trục z đo theo hướng nam (như `coordinate_system.json`)? Cần xác nhận.
 32. **[CP-BEACON-MAP-PLAN – 2026-11-02]** F1_B01 chưa gắn phòng; tọa độ nằm trong F1_R003, nhưng `beacon-map.local.json` trỏ F1_R101 (không tồn tại trong `rooms.json`). Cách gắn phòng cho giai đoạn B?
 33. **[CP-BEACON-MAP-PLAN – 2026-11-02]** Gói thưa (~1 gói/5 s): chốt hướng nâng timeout theo số gói (K, lostMs), và/hoặc chủ dự án rút chu kỳ phát bằng NanoBeacon Config (Run-in-RAM, không Burn)? Nguyên nhân gói thưa vẫn Cần xác nhận.
 34. **[CP-BEACON-MAP-PLAN – 2026-11-02]** UI ghi "Cả 3 tầng" trong khi dữ liệu có 9 tầng; số tầng thực sự dựng trong cảnh chính? Beacon ở tầng chưa dựng sẽ không vẽ.
-35. **[CP-BEACON-MAP-PLAN – 2026-11-02]** Giai đoạn B (beacon → "Vị trí của bạn") thuộc Phase 5, chưa tới phase; cần người dùng cho phép riêng. Ngoài ra `CLAUDE.md` §1 vẫn mô tả phân vai Chat/Antigravity — chưa sửa, chờ người dùng quyết.
+35. **[CP-BEACON-MAP-PLAN – 2026-11-02]** Giai đoạn B (beacon → "Vị trí của bạn") thuộc Phase 5, chưa tới phase; cần người dùng cho phép riêng. Ngoài ra `CLAUDE.md` §1 vẫn mô tả phân vai Chat/Antigravity — chưa sửa, chờ người dùng quyết. → **Phần `CLAUDE.md` đã đóng 2026-12-04:** bỏ Claude Chat ("Quyết định 2026-12-04" mục 1).
+36. **[2026-12-04]** Các câu "có công khai bản web không", "tên tầng F1", "Nhánh 2/spike", "biểu tượng dùng logo" và "ai đăng ký Apple Developer" đã chốt — xem "Quyết định 2026-12-04" ở đầu file.

@@ -56,7 +56,7 @@ bench/measurements/*.csv
 # Sao lưu cục bộ do agent tạo (*.bak-YYYY-MM-DD...)
 *.bak-*
 
-# Dữ liệu/hình ảnh bệnh viện chưa được phép công bố (repo GitHub đang public)
+# Dữ liệu bệnh viện chưa được phép công bố (repo GitHub đang public).
+# Ảnh public/brand/*.jpg (logo, ảnh trang chào) được chủ dự án cho công khai từ 2026-12-04.
 assets/models/*.glb
 data/survey/
-public/brand/*.jpg

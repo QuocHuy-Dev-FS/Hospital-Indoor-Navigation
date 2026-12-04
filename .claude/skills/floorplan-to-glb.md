@@ -172,4 +172,4 @@ Ghi vào `PROJECT_STATUS.md` với checkpoint `CP2.x`:
 - File đầu vào, công cụ đã dùng, phiên bản
 - Kết quả kiểm tra chất lượng (từng mục checklist)
 - Sai lệch tỉ lệ đo được
-- Mục "Cần xác nhận" còn lại → mang về Claude Chat
+- Mục "Cần xác nhận" còn lại → ghi "Câu hỏi mở" và hỏi chủ dự án

@@ -1,5 +1,30 @@
 # PROJECT_STATUS
 
+## CP-QUYET-DINH-2026-12-04 (2026-12-04) — Bỏ Claude Chat, ghi 4 quyết định, đổi tên tầng, logo làm biểu tượng
+
+**Kết quả: Hoàn thành mục A–D. Verifier ĐẠT ngay vòng 1, rà diff không có mục Chặn. Phase vẫn là Chuẩn bị → chờ Phase 0. Nhánh `chore/buoc-0-bao-toan`, CHƯA commit.**
+
+- Quy trình làm việc: chỉ dùng Claude Code, không dùng Claude Chat. Đã sửa `CLAUDE.md` và 9 file quy trình.
+- `ROADMAP.md` có thêm mục "Quyết định 2026-12-04":
+  - công khai bản web, kể cả 2 jpg trong `public/brand/`;
+  - F1 là "Tầng trệt";
+  - spike Nhánh 2 làm trước Phase 0, chủ dự án tự đăng ký Apple Developer;
+  - biểu tượng dùng cả logo ngang.
+- `data/floors.json` chỉ đổi 9 trường `name`; `tools/generate_data.mjs` sửa cho khớp.
+- Biểu tượng sinh bằng `tools/gen_app_icons.ps1`.
+- `vite.config.js` emit 2 jpg; `.gitignore` bỏ dòng loại `public/brand/*.jpg`.
+- Kiểm chứng:
+  - `npm test` 222/222.
+  - `npm run validate` 0 lỗi, 1 cảnh báo cũ.
+  - `npm run build` đạt; `dist/brand` có 2 jpg, có 3 icon và manifest.
+  - `node --check` đạt cho 4 file.
+  - Preview 390×844: thanh tầng "Tầng trệt / Tầng 1 / Tầng 2"; tài nguyên trả 200.
+- Còn lại:
+  - logo gốc nhỏ (316×97) nên icon 512 hơi mềm;
+  - build nặng thêm khoảng 1 MB;
+  - chưa thử trên iPhone thật, chưa deploy, chưa commit.
+- Báo cáo: `docs/agent-runs/2026-12-04-1024-bo-claude-chat-va-chot-4-quyet-dinh.md`.
+
 ## CP-NHANH1-SAFARI-IPHONE (2026-12-04) — Dùng thử trên iPhone qua Safari: báo rõ khi không có Web Bluetooth, thêm manifest và biểu tượng
 
 **Kết quả: Hoàn thành B1, B2, B4, B5; bỏ B3 tên tầng (Q1 mặc định). Verifier ĐẠT vòng 1; rà soát không có mục Chặn. Phase giữ nguyên: Chuẩn bị → chờ Phase 0. Nhánh `chore/buoc-0-bao-toan`, CHƯA commit.**

@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// DỰ PHÒNG: biểu tượng chính thức dùng logo bệnh viện, sinh bởi tools/gen_app_icons.ps1 (từ 2026-12-04).
 // Sinh biểu tượng ứng dụng trung tính (nền teal, chữ thập trắng, không chữ, không logo)
 // bằng Node thuần: tự ghi PNG (IHDR/IDAT/IEND + CRC) và nén bằng node:zlib.
 // Chạy: node tools/gen_app_icons.mjs  → ghi vào public/icons/

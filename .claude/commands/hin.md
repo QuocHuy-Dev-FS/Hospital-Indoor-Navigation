@@ -14,7 +14,7 @@ Bạn là đội trưởng điều phối hin-planner, hin-executor, hin-verifie
 5. THỰC THI: gọi hin-executor với toàn văn prompt đã duyệt.
 6. KIỂM THỬ: gọi hin-verifier với prompt đã duyệt và báo cáo của executor.
 7. KHÔNG ĐẠT và lỗi trong phạm vi → hin-executor sửa, hin-verifier kiểm lại. Tối đa 2 vòng; quá 2 vòng hoặc lỗi ngoài phạm vi → dừng, báo cáo.
-8. Cập nhật PROJECT_STATUS.md (checkpoint `CP<phase>.<số>` kèm bằng chứng) và HANDOVER.md (đã làm, giả định, lỗi còn, câu hỏi mở, "Cần mang về Claude Chat bàn"). Câu hỏi kiến trúc ghi thêm vào "Câu hỏi mở" trong ROADMAP.md.
+8. Cập nhật PROJECT_STATUS.md (checkpoint `CP<phase>.<số>` kèm bằng chứng) và HANDOVER.md (đã làm, giả định, lỗi còn, câu hỏi mở, câu hỏi cho chủ dự án). Câu hỏi kiến trúc ghi thêm vào "Câu hỏi mở" trong ROADMAP.md.
 9. Báo cáo: Kết quả / Thay đổi / Kiểm chứng (theo kết luận verifier) / Còn lại / Tiếp theo.
 
 Quy tắc: không bỏ cổng duyệt; không ghi "Hoàn thành" khi verifier chưa kết luận ĐẠT; không cài dependency, commit, push, deploy trừ khi prompt đã duyệt cho phép rõ; không tự chuyển phase.

@@ -1,39 +1,41 @@
 ---
 name: hospital-nav-workflow
-description: Quy trình phối hợp Claude Chat ↔ Antigravity và mẫu prompt thực thi chuẩn cho dự án Hospital Indoor Navigation – Bệnh viện Quân y 7A. Bám docs/WORKFLOW.md và CLAUDE.md.
+description: Quy trình làm việc trong Claude Code (lập kế hoạch → duyệt → thực thi) và mẫu prompt thực thi chuẩn cho dự án Hospital Indoor Navigation – Bệnh viện Quân y 7A. Bám docs/WORKFLOW.md và CLAUDE.md.
 ---
 
 # Skill: hospital-nav-workflow
 
+> Từ 2026-12-04 không dùng Claude Chat nữa: bàn phương án, lập kế hoạch và thực thi đều làm trong Claude Code.
+
 ## Vòng lặp làm việc (từ docs/WORKFLOW.md)
 
 ```
-(a) CHAT: lập kế hoạch, nghiên cứu, soạn "prompt thực thi"
+(a) LẬP KẾ HOẠCH (Claude Code): bàn phương án, nghiên cứu, soạn "prompt thực thi"
         │
-(b) Người dùng dán prompt vào ANTIGRAVITY → thực thi
+(b) Người dùng duyệt prompt → Claude Code thực thi
         │
 (c) CODE: cuối phiên cập nhật PROJECT_STATUS.md + HANDOVER.md
         │
-(d) Người dùng chép trạng thái về CHAT → lập prompt tiếp theo
+(d) Phiên sau đọc trạng thái → lập prompt tiếp theo
 ```
 
 ---
 
 ## Phân vai rõ ràng
 
-| Claude Chat | Claude Code (Antigravity) | Người dùng [USER] |
+| Claude Code – lập kế hoạch | Claude Code – thực thi | Người dùng [USER] |
 |---|---|---|
 | Bàn ý tưởng, so sánh phương án kèm nguồn | Đọc/sửa file, chạy lệnh, kiểm thử, build, Git | Cung cấp dữ liệu, phê duyệt, khảo sát thực địa |
 | Chốt quyết định kiến trúc, soạn prompt | Làm đúng phạm vi, KHÔNG tự mở rộng | Gửi sơ đồ, xác nhận yêu cầu, duyệt commit/deploy |
-| KHÔNG sửa repo, KHÔNG thực thi | KHÔNG quyết định kiến trúc mới | Duyệt cài dependency trước |
+| KHÔNG sửa repo trước cổng duyệt | KHÔNG quyết định kiến trúc mới | Duyệt cài dependency trước |
 
-**Quy ước nhãn trong ROADMAP.md:** `[CHAT]` `[AG]` `[USER]`
+**Quy ước nhãn trong ROADMAP.md:** `[CHAT]` (nay = lập kế hoạch trong Claude Code) `[AG]` `[USER]`
 
 ---
 
 ## Mẫu "prompt thực thi" chuẩn
 
-Khi soạn prompt ở Claude Chat để gửi sang Antigravity, dùng cấu trúc sau:
+Khi soạn prompt thực thi, dùng cấu trúc sau:
 
 ```
 # VAI TRÒ
@@ -45,7 +47,7 @@ Khi soạn prompt ở Claude Chat để gửi sang Antigravity, dùng cấu trú
 - NGOÀI phạm vi: <những gì không được làm phiên này>
 
 # BỐI CẢNH
-<Quyết định đã chốt ở Chat; liên kết file liên quan; dữ liệu đầu vào cụ thể.>
+<Quyết định đã chốt; liên kết file liên quan; dữ liệu đầu vào cụ thể.>
 
 # QUYẾT ĐỊNH ĐÃ CHỐT
 - <Mỗi quyết định kiến trúc/công nghệ đã chốt, kèm lý do ngắn.>
@@ -70,19 +72,19 @@ Khi soạn prompt ở Claude Chat để gửi sang Antigravity, dùng cấu trú
 
 # BÁO CÁO CUỐI
 Kết quả / Thay đổi / Kiểm chứng / Còn lại / Tiếp theo.
-Cập nhật PROJECT_STATUS.md và HANDOVER.md (kèm mục "Cần mang về Claude Chat bàn").
+Cập nhật PROJECT_STATUS.md và HANDOVER.md (kèm mục câu hỏi cho chủ dự án).
 ```
 
 ---
 
-## Mẫu báo cáo cuối phiên (Antigravity → Chat)
+## Mẫu báo cáo cuối phiên
 
 ```
 Kết quả: Hoàn thành / Một phần / Chưa
 Thay đổi: <file/thành phần cụ thể>
 Kiểm chứng: <lệnh đã chạy + kết quả thật; không bịa>
 Còn lại: <lỗi, giới hạn, giả định, câu hỏi mở>
-Tiếp theo: <bước kế tiếp; việc cần mang về Claude Chat bàn>
+Tiếp theo: <bước kế tiếp; câu hỏi cho chủ dự án>
 ```
 
 ---
@@ -99,7 +101,7 @@ Tiếp theo: <bước kế tiếp; việc cần mang về Claude Chat bàn>
 ## Checklist cuối phiên (Antigravity)
 
 - [ ] Cập nhật `PROJECT_STATUS.md` (trạng thái, checkpoint `CP<phase>.<số>`, ngày, bằng chứng)
-- [ ] Cập nhật `HANDOVER.md` (đã làm, giả định dùng, lỗi còn lại, câu hỏi mở, "Cần mang về Chat")
+- [ ] Cập nhật `HANDOVER.md` (đã làm, giả định dùng, lỗi còn lại, câu hỏi mở, câu hỏi cho chủ dự án)
 - [ ] Báo cáo theo mẫu trên
 - [ ] Không commit khi chưa được phép rõ ràng
 
@@ -116,12 +118,12 @@ Ghi vào `PROJECT_STATUS.md` cùng ngày và bằng chứng DoD thật.
 
 1. **DỪNG ngay**, không tự quyết.
 2. Ghi vào mục "Câu hỏi mở" của `ROADMAP.md`.
-3. Ghi vào mục "Cần mang về Claude Chat bàn" của `HANDOVER.md`.
-4. Báo người dùng: `"Câu hỏi mở: <nội dung>. Mang về Claude Chat để bàn."`
+3. Ghi vào mục câu hỏi cho chủ dự án của `HANDOVER.md`.
+4. Hỏi thẳng người dùng trong phiên: `"Câu hỏi mở: <nội dung>."`
 
 ---
 
-## Ví dụ câu hỏi mở cần mang về Chat
+## Ví dụ câu hỏi mở cần hỏi chủ dự án
 
 - Chọn phương án dựng 3D: A (Blender bpy), B (Three.js runtime), hay C (tay)?
 - Nền tảng app: native Flutter/React Native hay PWA/WebXR?

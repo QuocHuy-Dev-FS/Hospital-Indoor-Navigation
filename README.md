@@ -128,7 +128,7 @@ Truy cập qua `http://<IP>` **không phải secure context**, vì vậy các AP
 - Web Bluetooth (quét beacon BLE)
 - Các API yêu cầu HTTPS khác
 
-Để dùng được những tính năng này khi dev, cần bật HTTPS — quyết định này cần bàn riêng ở Claude Chat.
+Để dùng được những tính năng này khi dev, cần bật HTTPS — quyết định này cần chủ dự án chốt riêng.
 
 **Kiểm tra và build:**
 ```bash
@@ -149,12 +149,12 @@ Luồng "Khám phá bản đồ 3D" kiểu Google Maps (S0 khám phá, S1 tìm k
 Giới hạn:
 - GPS và Web Bluetooth cần HTTPS nên không chạy qua `http://<IP>`. Dùng chọn vị trí thủ công, `?from=<roomId>` hoặc bridge demo (trong bộ chọn điểm xuất phát).
 - Geofence hiện ở trạng thái "chưa cấu hình" (`data/geofence.json`), nên ứng dụng không hỏi GPS.
-- HTTPS cho dev chưa được cài đặt; đây là câu hỏi mở cần bàn ở Claude Chat.
+- HTTPS cho dev chưa được cài đặt; đây là câu hỏi mở cần chủ dự án chốt.
 - Vị trí người dùng chỉ nằm trong bộ nhớ trang, không lưu, không gửi, không đưa vào URL.
 
 ### Bản thử nghiệm mốc QR trên iPhone
 
-Chạy `npm run build` rồi `npm run preview` để thử bản production. Khi deploy lên Vercel, chọn preset **Vite**, đặt **Build Command** là `npm run build` và **Output Directory** là `dist`. Bản build đi kèm dữ liệu mẫu và font của repo. Ảnh local bị Git bỏ qua và cấu hình beacon thật nằm ngoài bản build. Nếu phát hành qua Git, snapshot cần có `src/nav/route_walk.js` cùng các thay đổi đang dùng trong `src/main.js`, `index.html` và các file liên quan.
+Chạy `npm run build` rồi `npm run preview` để thử bản production. Khi deploy lên Vercel, chọn preset **Vite**, đặt **Build Command** là `npm run build` và **Output Directory** là `dist`. Bản build đi kèm dữ liệu mẫu, font, logo và ảnh trang chào (`public/brand/*.jpg`, công khai từ 2026-12-04). Cấu hình beacon thật nằm ngoài bản build. Nếu phát hành qua Git, snapshot cần có `src/nav/route_walk.js` cùng các thay đổi đang dùng trong `src/main.js`, `index.html` và các file liên quan.
 
 1. Chạy `node tools/gen_qr_links.mjs https://<hostname>` để tạo danh sách URL tại `tools/out/qr_links.html`. Tạo QR từ các link `/?at=<roomId>` của mốc được phép công khai ở ba tầng hiển thị (`F1`–`F3`). Đặt mỗi QR tại đúng mốc tương ứng khi thử thực địa.
 2. Trên iPhone, dùng Camera hoặc Code Scanner để mở QR. Kiểm tra bản đồ 3D mở đúng tầng, chấm hiện **Mốc đã xác nhận** và phòng đó được điền làm điểm xuất phát khi chọn điểm đến. Khi link sai hoặc dùng bản đồ 2D, hãy chọn điểm xuất phát thủ công.
@@ -168,16 +168,16 @@ QR chứa mã mốc tĩnh. Việc chọn mốc trong ứng dụng chỉ cập nh
 - Dùng được: bản đồ, tìm phòng, chỉ đường, đọc to, mốc QR (`/?at=<roomId>`) và PDR (`?pdr=1`; cần chạm để cấp quyền chuyển động, chỉ chạy qua HTTPS).
 - Không có beacon tự động: Safari không hỗ trợ Web Bluetooth, nên `?beacon=real` chỉ hiện thông báo hướng dẫn quét QR hoặc chọn vị trí thủ công. Đọc beacon trên iPhone cần ứng dụng riêng (xem `docs/agent-runs/2026-12-04-1000-ra-soat-va-duong-len-iphone.md`).
 - Tùy chọn: dán thẻ NFC NDEF chứa cùng link `/?at=<roomId>` cạnh mã QR (iPhone XS trở lên đọc thẻ nền — Cần xác nhận trên máy thật).
-- "Thêm vào Màn hình chính" dùng tên "Bản đồ 7A", biểu tượng trung tính trong `public/icons/` và `public/app.webmanifest`.
-- Sinh lại biểu tượng: `node tools/gen_app_icons.mjs` (Node thuần, không cần thư viện ảnh).
+- "Thêm vào Màn hình chính" dùng tên "Bản đồ 7A", biểu tượng là logo bệnh viện trên nền trắng trong `public/icons/` và `public/app.webmanifest`.
+- Sinh lại biểu tượng: `powershell -NoProfile -ExecutionPolicy Bypass -File tools/gen_app_icons.ps1` (System.Drawing có sẵn trong Windows PowerShell 5.1). Dự phòng biểu tượng trung tính: `node tools/gen_app_icons.mjs`.
 
 ## 5. Cách làm việc
 
-Dự án dùng hai môi trường tách vai: **Claude Chat** (lập kế hoạch, soạn prompt) và **Claude Code trong Antigravity** (thực thi). Xem [docs/WORKFLOW.md](docs/WORKFLOW.md) và [CLAUDE.md](CLAUDE.md). Lộ trình: [ROADMAP.md](ROADMAP.md).
+Từ 2026-12-04 dự án không dùng Claude Chat nữa: bàn phương án, lập kế hoạch, soạn prompt và thực thi đều làm trong **Claude Code** (Antigravity hoặc Claude Desktop với `/hin`, `/doi`). Xem [docs/WORKFLOW.md](docs/WORKFLOW.md) và [CLAUDE.md](CLAUDE.md). Lộ trình: [ROADMAP.md](ROADMAP.md).
 
 ## 6. Bước tiếp theo
 
-Cung cấp sơ đồ mặt bằng bệnh viện vào `assets/floorplans/`, sau đó lập kế hoạch Phase 0–1 ở Claude Chat.
+Cung cấp sơ đồ mặt bằng bệnh viện vào `assets/floorplans/`, sau đó lập kế hoạch Phase 0–1 trong Claude Code.
 
 ---
 

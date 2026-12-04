@@ -29,7 +29,8 @@ test('public/app.webmanifest hợp lệ, đủ trường và icon trỏ tới fi
   const themeColor = HTML.match(/<meta name="theme-color" content="([^"]+)"/)?.[1];
   assert.ok(themeColor, 'index.html thiếu theme-color');
   assert.equal(m.theme_color, themeColor);
-  assert.equal(m.background_color, themeColor);
+  // Nền màn khởi động trắng, khớp nền biểu tượng logo (quyết định 2026-12-04).
+  assert.equal(m.background_color, '#ffffff');
   const sizes = m.icons.map((i) => i.sizes).sort();
   assert.deepEqual(sizes, ['192x192', '512x512']);
   for (const icon of m.icons) {
@@ -67,4 +68,13 @@ test('vite.config.js emit app.webmanifest và icons/ vào bản build', () => {
   assert.match(VITE, /`icons\/\$\{/);
   for (const n of ['apple-touch-icon.png', 'icon-192.png', 'icon-512.png']) assert.ok(VITE.includes(`'${n}'`), n);
   assert.match(VITE, /copyPublicDir:\s*false/);
+});
+
+test('vite.config.js emit logo và ảnh trang chào brand/*.jpg mà index.html trỏ tới', () => {
+  assert.match(VITE, /`brand\/\$\{/);
+  for (const n of ['quan-y-7a-logo.jpg', 'quan-y-7a-care.jpg']) {
+    assert.ok(VITE.includes(`'${n}'`), `vite.config.js chưa emit ${n}`);
+    assert.ok(existsSync(new URL(`../public/brand/${n}`, import.meta.url)), `thiếu public/brand/${n}`);
+    assert.ok(HTML.includes(`/brand/${n}`), `index.html không trỏ tới ${n}`);
+  }
 });

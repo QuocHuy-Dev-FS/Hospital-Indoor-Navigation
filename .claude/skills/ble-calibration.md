@@ -142,4 +142,4 @@ Ghi vào `PROJECT_STATUS.md`:
 - Phạm vi `rssiAt1m` (ví dụ "-65 đến -72 dBm") – KHÔNG ghi UUID
 - Điều kiện đo đã thực hiện
 - Sai số ước tính và so sánh với mục tiêu "Cần xác nhận"
-- Bất thường phát hiện (beacon yếu bất thường, vùng nhiễu cao) → ghi vào "Câu hỏi mở" ROADMAP.md và mang về Claude Chat
+- Bất thường phát hiện (beacon yếu bất thường, vùng nhiễu cao) → ghi vào "Câu hỏi mở" ROADMAP.md và hỏi thẳng chủ dự án trong phiên

@@ -1,5 +1,29 @@
 # HANDOVER
 
+## CP-QUYET-DINH-2026-12-04 (2026-12-04) — Bỏ Claude Chat, chốt 4 quyết định
+
+### Đã làm
+- Từ 2026-12-04, bàn phương án, lập kế hoạch và thực thi đều làm trong Claude Code. Câu hỏi mở thì hỏi thẳng chủ dự án trong phiên (xem `CLAUDE.md` §1).
+- Các câu hỏi "Cần mang về Claude Chat" ở checkpoint Nhánh 1 bên dưới **đã được trả lời**; xem `ROADMAP.md` mục "Quyết định 2026-12-04".
+- Tên tầng thống nhất: F1 là "Tầng trệt", F2 là "Tầng 1"…
+- Biểu tượng dùng logo bệnh viện. Logo và ảnh trang chào được đưa vào repo và bản build.
+- Chi tiết: PROJECT_STATUS.md (CP-QUYET-DINH-2026-12-04) và `docs/agent-runs/2026-12-04-1024-bo-claude-chat-va-chot-4-quyet-dinh.md`.
+
+### Kiểm chứng
+- `npm test` 222/222.
+- Build đạt.
+- Validate 0 lỗi, 1 cảnh báo cũ.
+- Preview dev: tên tầng đúng; icon, manifest và jpg trả 200.
+
+### Việc cần người dùng
+- Commit thay đổi này, gồm `public/brand/*.jpg` và `tools/gen_app_icons.ps1`. Chưa push, chưa merge.
+- Deploy Vercel (tự bấm), sau đó thử trên iPhone thật.
+- Đăng ký Apple Developer (cá nhân) để làm spike Nhánh 2.
+
+### Câu hỏi cho chủ dự án
+- Khi nào lập prompt "Spike Nhánh 2"? Cần duyệt cài `@capacitor/core`, `@capacitor/cli`, `@capacitor/ios` và chọn plugin beacon (Cần xác nhận).
+- Bệnh viện có logo độ phân giải cao hoặc vector không? Nếu có, dùng để icon 512 px nét hơn.
+
 ## CP-NHANH1-SAFARI-IPHONE (2026-12-04) — Dùng thử trên iPhone qua Safari
 
 ### Đã làm

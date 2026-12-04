@@ -66,7 +66,7 @@ node tools/suggest-thresholds.mjs bench/measurements/<file>.csv
 ```
 
 Kết quả in ra ngưỡng RSSI đề xuất — cập nhật `DEFAULT_PARAMS` trong
-`bench/room-resolver.js`. (Mang file đo về Claude Chat để phân tích.)
+`bench/room-resolver.js`. (Đưa file đo vào phiên Claude Code để phân tích.)
 
 **F3.** Tổng hợp thống kê đầy đủ và hồi quy path-loss:
 ```bash
@@ -102,7 +102,7 @@ Sai số cho phép của hệ thống: **Cần xác nhận** (đề xuất ban �
 3. Đo sai số vị trí (m) tại các điểm mốc; ghi đúng/sai phòng.
 4. Thử vào giờ cao điểm và giờ vắng.
 5. Nhờ vài người dùng thật (người cao tuổi, người chưa dùng app) thử và ghi phản hồi.
-6. Tổng hợp kết quả vào báo cáo và mang về Claude Chat để lập kế hoạch hiệu chỉnh.
+6. Tổng hợp kết quả vào báo cáo và đưa vào phiên Claude Code để lập kế hoạch hiệu chỉnh.
 
 ## 6. Khi gặp sự cố
 
