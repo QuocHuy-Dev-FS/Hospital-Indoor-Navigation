@@ -1,5 +1,38 @@
 # PROJECT_STATUS
 
+## CP-BAN-DO-LA-BAN (2026-12-04) — Bản đồ xoay theo hướng điện thoại (nút la bàn)
+
+**Kết quả: Hoàn thành DoD 1–6. Verifier ĐẠT ngay vòng 1, rà diff không có mục Chặn. Phase giữ nguyên: Chuẩn bị → chờ Phase 0. Nhánh `chore/buoc-0-bao-toan`, CHƯA commit. CHƯA thử trên điện thoại thật.**
+
+- Nút `#mf-compass` "Xoay theo hướng" nằm trong `#mf-fabs`:
+  - bật lên thì bản đồ quay để hướng điện thoại đang chỉ nằm ở phía trên màn hình (heading-up), kể cả khi đang dẫn đường;
+  - giữ lâu nút để căn hướng bằng một mốc; độ lệch chỉ giữ trong RAM.
+- Mã:
+  - mới `src/ui/compass_view.js` (hàm thuần);
+  - khối `_compass*` trong `src/main.js`;
+  - 2 dòng CSS, 1 nút trong `index.html`, 1 dòng README;
+  - `package.json` chỉ đổi `scripts.test`.
+- Kiểm chứng:
+  - `npm test` 236/236 (thêm 14 test trong `tests/compass_view.test.mjs`).
+  - `npm run build` đạt.
+  - `npm run validate` 0 lỗi, 1 cảnh báo cũ.
+  - `node --check` đạt cho 3 file.
+  - Preview 390×844, giả lập `deviceorientationabsolute`:
+    - heading 0°→90° làm camera xoay ≈ 90°;
+    - khoảng cách camera–target không đổi (121,3073);
+    - kéo bản đồ thì tắt; bấm lại nút thì gỡ listener;
+    - 3 s không có mẫu thì hiện toast rồi tắt;
+    - trang không an toàn thì hiện toast cần HTTPS;
+    - console không có lỗi.
+- Lệch câu chữ prompt (chủ dự án **đã chấp nhận** ngày 2026-12-04):
+  - tắt khi kéo quá 6 px, thay vì `controls 'start'`;
+  - chỉ bỏ mẫu khi máy úp mặt xuống, thay vì khi máy nằm phẳng.
+- Còn lại:
+  - `northAngleDeg` = 0 (Cần xác nhận);
+  - iOS có tự bù màn hình ngang hay chưa (Cần xác nhận);
+  - căn hướng bằng mốc chưa kiểm trên preview.
+- Báo cáo: `docs/agent-runs/2026-12-04-1111-ban-do-xoay-theo-la-ban.md`.
+
 ## CP-QUYET-DINH-2026-12-04 (2026-12-04) — Bỏ Claude Chat, ghi 4 quyết định, đổi tên tầng, logo làm biểu tượng
 
 **Kết quả: Hoàn thành mục A–D. Verifier ĐẠT ngay vòng 1, rà diff không có mục Chặn. Phase vẫn là Chuẩn bị → chờ Phase 0. Nhánh `chore/buoc-0-bao-toan`, CHƯA commit.**

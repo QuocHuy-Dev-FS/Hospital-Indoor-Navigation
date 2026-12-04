@@ -27,6 +27,7 @@ import { summarizeRoute, pathUsesStairs, remainingDistance, landmarkHint } from 
 import { buildWalkTrack, walkSpeed, createWalkState, stepWalk, syncWalkState, pointAt } from './nav/route_walk.js';
 import { createPdrTrack, isPdrStepLength, mapBearing } from './positioning/pdr.js';
 import { createPdrMotion } from './positioning/pdr_motion.js';
+import { headingFromEvent, smoothAngle, angleDiffDeg, mapAzimuthFromHeading, northFromLandmark, azimuthOfOffset, cameraOffsetForAzimuth } from './ui/compass_view.js';
 import { BeaconLayer } from './scene/BeaconLayer.js';
 import { initVisitUI } from './ui/visitUI.js';
 import { roomsWithBeacons, filterRoomsWithBeacon } from './positioning/beacon_placement.js';
@@ -130,6 +131,14 @@ const positionProvider = createPositionProvider();
 // Luồng di động "Khám phá bản đồ 3D" (bản thử nghiệm) — xem khối "Mobile flow" bên dưới.
 let mapFlow = null;           // tạo khi mobile-flow được bật lần đầu
 let _mfFollow = true;         // S3: camera bám theo vị trí
+// Xoay theo hướng (la bàn): trạng thái chỉ trong RAM, xem khối "Xoay theo hướng" bên dưới.
+const COMPASS_TIMEOUT_MS = 3000;  // không có mẫu la bàn tuyệt đối trong 3 s thì tắt
+const COMPASS_MIN_DEG = 0.5;      // chỉ xoay/render khi góc lệch quá 0,5°
+const COMPASS_SMOOTH = 0.2;
+const COMPASS_HOLD_MS = 600;      // giữ lâu nút để căn hướng
+const _compass = { on: false, pending: false, raw: null, heading: null, lastSample: 0, startedAt: 0,
+  eventName: null, northOverride: null, holdTimer: null, held: false };
+const _compassOffset = new THREE.Vector3();
 
 // ─── Quality Manager ──────────────────────────────────────────────────────────
 const quality = new QualityManager();
@@ -353,6 +362,8 @@ canvas.addEventListener('pointerup', e => {
   } else selectRoom(room);
   quality.requestRender();
 });
+// Xoay theo hướng: tự kéo/xoay/chụm bản đồ (không phải chạm chọn phòng) thì tắt chế độ
+canvas.addEventListener('pointermove', () => { if (_compass.on && pointerStart?.moved) _compassStop(); });
 const cancelPointer = e => { activePointers.delete(e.pointerId); pointerStart=null; };
 canvas.addEventListener('pointercancel',cancelPointer);
 canvas.addEventListener('lostpointercapture', e => { if(activePointers.has(e.pointerId)) cancelPointer(e); });
@@ -453,6 +464,8 @@ function animate(nowMs = 0) {
 
   // Chấm demo ở S3 phải tiến TRƯỚC controls.update() và TRƯỚC cổng shouldRender (cổng này nằm trước _mfPreRender)
   _mfWalkTick(nowMs);
+  // Xoay theo hướng: đặt lại góc camera quanh target TRƯỚC controls.update() (update sẽ lookAt target)
+  _compassTick(nowMs);
 
   controls.update();
 
@@ -1761,6 +1774,7 @@ function _mfInit() {
   canvas.addEventListener('pointerdown', _mfCloseFloorMenu);
   _mf('mf-locate').addEventListener('click', _mfLocate);
   _mf('mf-reorient').addEventListener('click', _mfReorient);
+  _compassWire();
 
   // Chip lọc nhanh dưới thanh tìm kiếm (S0): "Có beacon" + theo tầng
   const fc = _mf('mf-filter-chips');
@@ -2085,12 +2099,13 @@ function _mfBeginMapPick(mode) {
   _mfMapPick = mode;
   if (mode === 'start') mapFlow.beginPickStart();
   if (_mfPdr && mode?.startsWith('pdr-')) _mf('mf-pdr-panel').open = false;
-  showToast(mode === 'pdr-heading'
+  showToast(mode === 'pdr-heading' || mode === 'compass-heading'
     ? 'Chạm vào một phòng cùng tầng theo hướng bạn đang nhìn.'
     : 'Chạm vào một phòng trên bản đồ để chọn điểm đứng.', 'info');
 }
 
 function _mfApplyPicked(room, mode) {
+  if (mode === 'compass-heading') { _mfClosePicker(); _compassApplyLandmark(room); return; }
   if (mode === 'pdr-anchor' || mode === 'pdr-heading') {
     _mfClosePicker();
     _mf('mf-pdr-panel').open = true;
@@ -2129,14 +2144,16 @@ function _mfApplyPicked(room, mode) {
 // ── Bộ chọn điểm xuất phát ──
 function _mfOpenPicker(mode) {
   if (_mfPickerOpen) return;
-  _mfPdr?.motion.stop('map');
+  // Căn hướng la bàn không đổi vị trí nên không dừng PDR
+  if (mode !== 'compass-heading') _mfPdr?.motion.stop('map');
   _mfPickerMode = mode;
   _mfMapPick = null;
   mapFlow.endPickStart();
   const titles = { where: 'Bạn đang ở đâu?', reset: 'Đặt lại điểm đứng',
-    'pdr-anchor': 'Chọn mốc bắt đầu', 'pdr-heading': 'Chọn mốc cùng tầng theo hướng nhìn' };
+    'pdr-anchor': 'Chọn mốc bắt đầu', 'pdr-heading': 'Chọn mốc cùng tầng theo hướng nhìn',
+    'compass-heading': 'Chọn mốc phía trước để căn hướng' };
   _mf('mf-picker-title').textContent = titles[mode] ?? 'Chọn điểm xuất phát';
-  _mf('mf-bridge-connect').closest('details').hidden = mode.startsWith('pdr-');
+  _mf('mf-bridge-connect').closest('details').hidden = mode.startsWith('pdr-') || mode === 'compass-heading';
   _mf('mf-start-input').value = '';
   _mfRenderPicker('', null);
   _mfShow('mf-start-picker', true);
@@ -2166,6 +2183,9 @@ function _mfRenderPicker(raw, group) {
   }
   if (_mfPickerMode === 'pdr-heading') {
     const from = _mfPdr.track?.point();
+    rooms = rooms.filter((room) => mapBearing(from, getRoomDoorNode(room.id)) !== null);
+  } else if (_mfPickerMode === 'compass-heading') {
+    const from = _compassFromPoint();
     rooms = rooms.filter((room) => mapBearing(from, getRoomDoorNode(room.id)) !== null);
   }
   _mfFillList(_mf('mf-start-results'), rooms, (room) => _mfApplyPicked(room, _mfPickerMode));
@@ -2356,6 +2376,141 @@ function _mfReorient() {
   if (st === STATES.NAV) { _mfFollow = true; _mfRenderNav(); _mfFlyToCurrent(); }
   else if (st === STATES.ROUTE && currentRoute) fitRouteOverview(currentRoute.nodes);
   else resetMapView(true);
+}
+
+// ── Xoay theo hướng (la bàn, heading-up) ──
+// Độc lập với PDR. Chỉ giữ góc hướng trong RAM, không lưu, không log. Độ lệch căn hướng chỉ trong RAM.
+
+function _compassScreenAngle() {
+  const a = window.screen?.orientation?.angle;
+  if (Number.isFinite(a)) return a;
+  return Number.isFinite(window.orientation) ? window.orientation : 0;
+}
+
+function _compassOnEvent(e) {
+  const h = headingFromEvent(e, _compassScreenAngle());
+  if (h === null) return;
+  _compass.raw = h;
+  _compass.lastSample = performance.now();
+}
+
+function _compassVisibility() { if (document.hidden) _compassStop(); }
+function _compassPageHide() { _compassStop(); }
+
+function _compassRenderButton() {
+  _mf('mf-compass')?.setAttribute('aria-pressed', String(_compass.on));
+}
+
+function _compassStart() {
+  if (_compass.on) return;
+  _compass.eventName = 'ondeviceorientationabsolute' in window ? 'deviceorientationabsolute' : 'deviceorientation';
+  window.addEventListener(_compass.eventName, _compassOnEvent);
+  document.addEventListener('visibilitychange', _compassVisibility);
+  window.addEventListener('pagehide', _compassPageHide);
+  _compass.on = true;
+  _compass.raw = null; _compass.heading = null; _compass.lastSample = 0;
+  _compass.startedAt = performance.now();
+  _compassRenderButton();
+}
+
+function _compassStop(message) {
+  _compass.pending = false;
+  if (!_compass.on) return;
+  if (_compass.eventName) window.removeEventListener(_compass.eventName, _compassOnEvent);
+  document.removeEventListener('visibilitychange', _compassVisibility);
+  window.removeEventListener('pagehide', _compassPageHide);
+  _compass.on = false;
+  _compass.eventName = null;
+  _compass.raw = null; _compass.heading = null;
+  _compassRenderButton();
+  if (message) showToast(message, 'info');
+}
+
+function _compassToggle() {
+  if (_compass.on || _compass.pending) { _compassStop(); return; }
+  if (!window.isSecureContext) { showToast('Xoay theo hướng cần mở bản đồ qua HTTPS.', 'info'); return; }
+  const DOE = window.DeviceOrientationEvent;
+  if (!DOE) { showToast('Thiết bị không cung cấp hướng la bàn.', 'info'); return; }
+  // iOS: requestPermission phải gọi ngay trong lần chạm, trước mọi await
+  let request;
+  try { request = DOE.requestPermission?.(); } catch (err) { request = Promise.reject(err); }
+  _compass.pending = true;
+  Promise.resolve(request).then((result) => {
+    if (!_compass.pending) return;
+    _compass.pending = false;
+    if (result !== undefined && result !== 'granted') { showToast('Chưa được cấp quyền hướng. Kiểm tra cài đặt trình duyệt rồi thử lại.', 'info'); return; }
+    _compassStart();
+  }, () => {
+    if (!_compass.pending) return;
+    _compass.pending = false;
+    showToast('Chưa được cấp quyền hướng. Kiểm tra cài đặt trình duyệt rồi thử lại.', 'info');
+  });
+}
+
+function _compassTick(nowMs) {
+  if (!_compass.on) return;
+  if (!_mfActive()) { _compassStop(); return; }
+  const now = performance.now();
+  if (now - (_compass.lastSample || _compass.startedAt) > COMPASS_TIMEOUT_MS) {
+    _compassStop('Thiết bị không cung cấp hướng la bàn.');
+    return;
+  }
+  if (_compass.raw === null) return;
+  _compass.heading = smoothAngle(_compass.heading, _compass.raw, COMPASS_SMOOTH);
+  const north = _compass.northOverride ?? data?.coordSys?.northAngleDeg ?? 0;
+  const az = mapAzimuthFromHeading(_compass.heading, north);
+  if (az === null) return;
+  _compassOffset.copy(camera.position).sub(controls.target);
+  const curAz = azimuthOfOffset(_compassOffset);
+  if (curAz === null || angleDiffDeg(curAz * 180 / Math.PI, az * 180 / Math.PI) <= COMPASS_MIN_DEG) return;
+  const o = cameraOffsetForAzimuth(_compassOffset, az);
+  camera.position.set(controls.target.x + o.x, controls.target.y + o.y, controls.target.z + o.z);
+  quality.requestRender();
+}
+
+// Điểm đứng hiện tại để căn hướng: điểm PDR → vị trí đã biết → điểm xuất phát đã chọn
+function _compassFromPoint() {
+  const p = _mfPdr?.track?.point();
+  if (p) return p;
+  const cur = positionProvider.current();
+  const node = cur ? getRoomDoorNode(cur.roomId) : null;
+  if (node) return node;
+  const start = mapFlow?.context?.start;
+  return start ? getRoomDoorNode(start.roomId) : null;
+}
+
+function _compassCalibrate() {
+  if (!_compass.on) { showToast('Bật "Xoay theo hướng" trước rồi giữ lâu nút để căn hướng.', 'info'); return; }
+  if (!_compassFromPoint()) { showToast('Chọn vị trí của bạn trước rồi căn hướng.', 'info'); return; }
+  _mfOpenPicker('compass-heading');
+}
+
+function _compassApplyLandmark(room) {
+  const bearing = mapBearing(_compassFromPoint(), getRoomDoorNode(room.id));
+  if (bearing === null) { showToast('Chọn một mốc khác cùng tầng, cách điểm đứng ít nhất 0,1 m.', 'info'); return; }
+  const heading = _compass.on ? _compass.raw : null;
+  if (heading === null) { showToast('Chưa có hướng la bàn. Bật "Xoay theo hướng" rồi thử lại.', 'info'); return; }
+  _compass.northOverride = northFromLandmark(heading, bearing);
+  _compass.heading = null;
+  showToast(`Đã căn hướng theo: ${room.name}`, 'success');
+  quality.requestRender();
+}
+
+function _compassWire() {
+  const btn = _mf('mf-compass');
+  if (!btn) return;
+  const clearHold = () => { clearTimeout(_compass.holdTimer); _compass.holdTimer = null; };
+  btn.addEventListener('pointerdown', () => {
+    clearHold();
+    _compass.held = false;
+    _compass.holdTimer = setTimeout(() => { _compass.holdTimer = null; _compass.held = true; _compassCalibrate(); }, COMPASS_HOLD_MS);
+  });
+  for (const type of ['pointerup', 'pointerleave', 'pointercancel']) btn.addEventListener(type, clearHold);
+  btn.addEventListener('contextmenu', (e) => e.preventDefault());
+  btn.addEventListener('click', () => {
+    if (_compass.held) { _compass.held = false; return; }
+    _compassToggle();
+  });
 }
 
 function fitRouteOverview(nodes) {

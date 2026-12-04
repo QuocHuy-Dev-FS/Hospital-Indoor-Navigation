@@ -1,5 +1,33 @@
 # HANDOVER
 
+## CP-BAN-DO-LA-BAN (2026-12-04) — Bản đồ xoay theo hướng điện thoại
+
+### Đã làm
+- Thực thi `docs/prompts/2026-12-04-ban-do-xoay-theo-la-ban.md` (Q1–Q3 theo mặc định):
+  - nút la bàn `#mf-compass` cạnh "Định lại hướng";
+  - chạm để bật hoặc tắt;
+  - giữ lâu (600 ms) để căn hướng theo một mốc phía trước.
+- Chế độ tự tắt khi: kéo hoặc chụm bản đồ, bấm lại nút, rời hoặc ẩn trang, hoặc 3 s không có mẫu la bàn tuyệt đối.
+- Chỉ chạy qua HTTPS. Trên iOS phải chạm nút để cấp quyền.
+- Chi tiết: PROJECT_STATUS.md (CP-BAN-DO-LA-BAN) và `docs/agent-runs/2026-12-04-1111-ban-do-xoay-theo-la-ban.md`.
+
+### Kiểm chứng
+- `npm test` 236/236.
+- Build đạt.
+- Validate 0 lỗi, 1 cảnh báo cũ.
+- Preview giả lập cảm biến: ĐẠT DoD 4 và 5.
+- Trình duyệt trong app từ chối quyền cảm biến, nên phải giả lập `requestPermission` trả `'granted'` để kiểm phần xoay.
+
+### Việc cần người dùng
+- Commit thay đổi này: 5 file sửa và 2 file mới `src/ui/compass_view.js`, `tests/compass_view.test.mjs`. Gộp chung với các file chưa theo dõi khác nếu muốn.
+- Deploy Vercel, rồi thử trên iPhone và Android thật: bật nút, xoay người, giữ lâu nút để căn hướng.
+
+### Câu hỏi cho chủ dự án
+- Đã chốt 2026-12-04: chủ dự án **chấp nhận** 2 chỗ lệch câu chữ:
+  - tắt khi kéo quá 6 px, không tắt khi chỉ chạm chọn phòng;
+  - không bỏ mẫu khi máy nằm phẳng.
+- Quy ước `northAngleDeg` = hướng la bàn của trục −z bản đồ: có ghi vào `docs/DATA_MODEL.md` không? Khi nào đo hướng thật tại tòa nhà?
+
 ## CP-QUYET-DINH-2026-12-04 (2026-12-04) — Bỏ Claude Chat, chốt 4 quyết định
 
 ### Đã làm
