@@ -15,6 +15,7 @@ const publicData = [
   'geofence.json',
   'visit_plans.sample.json',
 ];
+const appIcons = ['apple-touch-icon.png', 'icon-192.png', 'icon-512.png'];
 
 // ─── In-memory relay store (dev only) ────────────────────────────────────────
 // Laptop pushes {code, roomId, floorId, confidence, timestamp} here.
@@ -109,6 +110,11 @@ export default defineConfig({
         }
         for (const weight of [400, 500, 600, 700]) {
           const fileName = `brand/fonts/be-vietnam-pro-${weight}.ttf`;
+          const source = await readFile(new URL(`./public/${fileName}`, import.meta.url));
+          this.emitFile({ type: 'asset', fileName, source });
+        }
+        // Web manifest và biểu tượng "Thêm vào Màn hình chính" (sinh bởi tools/gen_app_icons.mjs).
+        for (const fileName of ['app.webmanifest', ...appIcons.map((n) => `icons/${n}`)]) {
           const source = await readFile(new URL(`./public/${fileName}`, import.meta.url));
           this.emitFile({ type: 'asset', fileName, source });
         }

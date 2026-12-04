@@ -1440,6 +1440,11 @@ document.getElementById('splash-start')?.addEventListener('click', () => {
 
 // ─── BLE Adapter ─────────────────────────────────────────────────────────────
 async function _startBLEAdapter() {
+  // iPhone/Safari không có Web Bluetooth: báo rõ cách thay thế, không tải adapter.
+  if (!('bluetooth' in navigator)) {
+    showToast('Trình duyệt này không đọc được beacon (iPhone cần ứng dụng riêng). Hãy quét mã QR tại phòng hoặc chọn vị trí thủ công.', 'info');
+    return;
+  }
   try {
     const { loadBeaconMap } = await import('./positioning/load_beacon_map.js');
     const { map: beaconMap, source } = await loadBeaconMap();

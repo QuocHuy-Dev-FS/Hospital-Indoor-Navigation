@@ -163,6 +163,14 @@ Chạy `npm run build` rồi `npm run preview` để thử bản production. Khi
 
 QR chứa mã mốc tĩnh. Việc chọn mốc trong ứng dụng chỉ cập nhật phiên đang mở. Bản thử nghiệm dùng dữ liệu mẫu và chưa đo vị trí khi người dùng đi bộ.
 
+#### Dùng trên iPhone (Safari)
+
+- Dùng được: bản đồ, tìm phòng, chỉ đường, đọc to, mốc QR (`/?at=<roomId>`) và PDR (`?pdr=1`; cần chạm để cấp quyền chuyển động, chỉ chạy qua HTTPS).
+- Không có beacon tự động: Safari không hỗ trợ Web Bluetooth, nên `?beacon=real` chỉ hiện thông báo hướng dẫn quét QR hoặc chọn vị trí thủ công. Đọc beacon trên iPhone cần ứng dụng riêng (xem `docs/agent-runs/2026-12-04-1000-ra-soat-va-duong-len-iphone.md`).
+- Tùy chọn: dán thẻ NFC NDEF chứa cùng link `/?at=<roomId>` cạnh mã QR (iPhone XS trở lên đọc thẻ nền — Cần xác nhận trên máy thật).
+- "Thêm vào Màn hình chính" dùng tên "Bản đồ 7A", biểu tượng trung tính trong `public/icons/` và `public/app.webmanifest`.
+- Sinh lại biểu tượng: `node tools/gen_app_icons.mjs` (Node thuần, không cần thư viện ảnh).
+
 ## 5. Cách làm việc
 
 Dự án dùng hai môi trường tách vai: **Claude Chat** (lập kế hoạch, soạn prompt) và **Claude Code trong Antigravity** (thực thi). Xem [docs/WORKFLOW.md](docs/WORKFLOW.md) và [CLAUDE.md](CLAUDE.md). Lộ trình: [ROADMAP.md](ROADMAP.md).

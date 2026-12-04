@@ -1,5 +1,32 @@
 # HANDOVER
 
+## CP-NHANH1-SAFARI-IPHONE (2026-12-04) — Dùng thử trên iPhone qua Safari
+
+### Đã làm
+- Rà soát dự án và đường đưa lên iPhone: `docs/agent-runs/2026-12-04-1000-ra-soat-va-duong-len-iphone.md`. Có hai nhánh:
+  - Nhánh 1: dùng Safari.
+  - Nhánh 2: Capacitor + plugin beacon Core Location.
+- Thực thi Nhánh 1: `docs/prompts/2026-12-04-nhanh-1-safari-iphone.md`.
+  - Toast tiếng Việt khi không có Web Bluetooth.
+  - Web manifest, biểu tượng trung tính (nền teal, chữ thập trắng), thẻ iOS trong `index.html`, emit vào `dist`.
+  - README mục "Dùng trên iPhone (Safari)".
+  - `tests/ios_safari.test.mjs`.
+  - Chi tiết và bằng chứng: PROJECT_STATUS.md (CP-NHANH1-SAFARI-IPHONE); báo cáo `docs/agent-runs/2026-12-04-1004-nhanh-1-safari-iphone.md`.
+
+### Kiểm chứng
+- `npm test` 221/221; build đạt; validate 0 lỗi + 1 cảnh báo cũ; `node --check` đạt.
+- Preview dev 390×844: toast đúng, không lỗi; `/?at=F1_R001` vẫn chạy; manifest/icon 200.
+
+### Việc cần người dùng
+- Commit Nhánh 1, gồm `public/icons/*.png`. Hiện chưa commit, nằm trên nhánh `chore/buoc-0-bao-toan`.
+- Sau khi deploy HTTPS, thử trên iPhone thật: Thêm vào Màn hình chính (tên "Bản đồ 7A", biểu tượng), `?pdr=1`, đọc to, `?beacon=real` (phải hiện toast), thẻ NFC (Cần xác nhận).
+
+### Cần mang về Claude Chat
+- Có công khai bản web không (lộ bố cục bệnh viện quân y). Đây là điều kiện trước khi deploy Vercel.
+- Tên tầng F1: "Tầng trệt" hay "Tầng 1" (B3 đã hoãn).
+- Nhánh 2 (Capacitor + beacon): có chạy spike trước Phase 0 không, và ai đăng ký Apple Developer (99 USD/năm).
+- Có thay biểu tượng trung tính bằng logo bệnh viện không. Nếu thay, logo sẽ vào bản build công khai.
+
 ## CP-BUOC0-BAO-TOAN (2026-12-03) — Bảo toàn công việc chưa commit và dọn nền
 
 ### Đã làm

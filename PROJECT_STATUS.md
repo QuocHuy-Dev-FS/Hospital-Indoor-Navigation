@@ -1,5 +1,19 @@
 # PROJECT_STATUS
 
+## CP-NHANH1-SAFARI-IPHONE (2026-12-04) — Dùng thử trên iPhone qua Safari: báo rõ khi không có Web Bluetooth, thêm manifest và biểu tượng
+
+**Kết quả: Hoàn thành B1, B2, B4, B5; bỏ B3 tên tầng (Q1 mặc định). Verifier ĐẠT vòng 1; rà soát không có mục Chặn. Phase giữ nguyên: Chuẩn bị → chờ Phase 0. Nhánh `chore/buoc-0-bao-toan`, CHƯA commit.**
+
+- `?beacon=real` trên trình duyệt không có `navigator.bluetooth` sẽ hiện toast hướng dẫn quét QR hoặc chọn vị trí thủ công và không tải module beacon (`src/main.js`, `_startBLEAdapter`). Đã thêm `public/app.webmanifest`, `public/icons/*.png` (sinh bằng `tools/gen_app_icons.mjs`, Node thuần), 5 thẻ trong `<head>` của `index.html`, emit vào `dist` qua `vite.config.js` (`copyPublicDir` vẫn `false`), mục README "Dùng trên iPhone (Safari)" và `tests/ios_safari.test.mjs`.
+- Kiểm chứng:
+  - `npm test` 221/221.
+  - `npm run build` đạt; `dist` có manifest và 3 icon, không có `.local.json`/jpg.
+  - `npm run validate` 0 lỗi, 1 cảnh báo cũ.
+  - `node --check` đạt cho 3 file.
+  - Preview dev 390×844, giả lập không có bluetooth: toast đúng, 0 lỗi, không tải adapter. `/?at=F1_R001` vẫn chạy. Manifest và icon trả 200.
+  - Diff 5 file (+25/−1); không có UUID/MAC/token.
+- Còn lại: chưa thử trên iPhone thật (Màn hình chính, biểu tượng, PDR, NFC); chưa deploy; chưa commit. Báo cáo: `docs/agent-runs/2026-12-04-1004-nhanh-1-safari-iphone.md`; prompt: `docs/prompts/2026-12-04-nhanh-1-safari-iphone.md`.
+
 ## CP-BUOC0-BAO-TOAN (2026-12-03) — Bảo toàn công việc chưa commit và dọn nền (không đổi hành vi ứng dụng)
 
 **Kết quả: Hoàn thành (verifier ĐẠT, reviewer SẠCH, không Chặn). Phase giữ nguyên: Chuẩn bị → chờ Phase 0 (DoD Phase 0 chưa đạt). Nhánh `chore/buoc-0-bao-toan` có 2 commit trên `5ffc09c`; `main` vẫn ở `5ffc09c`; CHƯA push, CHƯA merge.**
