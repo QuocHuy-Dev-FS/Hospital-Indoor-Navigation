@@ -30,6 +30,7 @@ import { createPdrMotion } from './positioning/pdr_motion.js';
 import { headingFromEvent, smoothAngle, angleDiffDeg, mapAzimuthFromHeading, northFromLandmark, azimuthOfOffset, cameraOffsetForAzimuth, screenBearingDeg } from './ui/compass_view.js';
 import { BeaconLayer } from './scene/BeaconLayer.js';
 import { initVisitUI } from './ui/visitUI.js';
+import { installedBeacons, userPoint, formatPoint, beaconLabel, computeFrame, placeLabels } from './ui/beacon_xy.js';
 import { roomsWithBeacons, filterRoomsWithBeacon } from './positioning/beacon_placement.js';
 
 // ─── URL Params ───────────────────────────────────────────────────────────────
@@ -1061,6 +1062,7 @@ function initUI() {
   }
 
   document.addEventListener('keydown', onKeyDown);
+  _mfXyInit();
 
   // Hiện link trang quét BLE chỉ khi trình duyệt hỗ trợ Web Bluetooth
   if ('bluetooth' in navigator) {
@@ -1722,6 +1724,7 @@ let _mfBeaconTouched = false; // người dùng đã tự bật/tắt chip
 let _mfBeaconLayer = null;
 let _mfWalk = null;           // chấm demo S3: { track, speed, state, running, applied, lastT, prevPt, uiT }; chỉ trong RAM
 let _mfPdr = null;            // mốc, cấu hình và điểm ước lượng chỉ trong RAM
+const _mfXy = { list: null, loading: false, seq: 0, timer: null, key: '' }; // khung sơ đồ X,Y; chỉ trong RAM
 
 const _mf = (id) => document.getElementById(id);
 const _mfShow = (id, on) => { const el = _mf(id); if (el) el.hidden = !on; };
@@ -2743,6 +2746,144 @@ function _mfOverlayUpdate() {
   const pp = dn && (dn.floorId ?? activeFloor) === activeFloor ? proj(dn, 0.1) : null;
   if (pp) pin.style.transform = `translate(${pp[0].toFixed(1)}px, ${pp[1].toFixed(1)}px)`;
   pin.hidden = !pp;
+}
+
+// ── Khung sơ đồ 2D trục X,Y (dùng chung máy tính và điện thoại) ──
+function _mfXyInit() {
+  const dlg = _mf('xy-dialog');
+  if (!dlg) return;
+  for (const id of ['btn-xy-map', 'mf-xy-open']) _mf(id)?.addEventListener('click', _mfXyOpen);
+  _mfShow('btn-xy-map', true);
+  _mf('xy-close').addEventListener('click', () => dlg.close());
+  // Esc chỉ đóng khung này, không để trình xử lý Esc của bản đồ chạy theo.
+  dlg.addEventListener('keydown', (e) => { if (e.key === 'Escape') e.stopPropagation(); });
+  dlg.addEventListener('close', () => {
+    clearInterval(_mfXy.timer);
+    _mfXy.timer = null;
+    _mfXy.seq++;
+  });
+  window.addEventListener('resize', () => { if (dlg.open) _mfXyRender(); });
+}
+
+async function _mfXyOpen() {
+  const dlg = _mf('xy-dialog');
+  if (dlg.open) return;
+  _mfCloseFloorMenu();
+  const seq = ++_mfXy.seq;
+  Object.assign(_mfXy, { list: null, loading: true, key: '' });
+  dlg.showModal();
+  _mfXyRender();
+  _mfXy.timer = setInterval(_mfXyRender, 1000);
+  let list = null;
+  try {
+    const r = await fetch('/api/beacons/public', { cache: 'no-store' });
+    if (!r.ok) throw new Error('unavailable');
+    const j = await r.json();
+    if (Array.isArray(j.beacons)) list = j.beacons;
+  } catch (_) { /* bản build tĩnh hoặc lỗi mạng: báo "không có dữ liệu" bên dưới */ }
+  if (seq !== _mfXy.seq) return; // khung đã đóng hoặc đã mở lại
+  Object.assign(_mfXy, { list, loading: false });
+  _mfXyRender();
+}
+
+// Cùng nguồn với chấm #mf-here: PDR → chấm demo dẫn đường → cửa phòng của vị trí hiện tại.
+function _mfXyUserNode() {
+  const mobile = _mfActive() && !!mapFlow;
+  const pdrPoint = mobile && mapFlow.state !== STATES.SEARCH && !_mfPickerOpen ? _mfPdr?.track?.point() : null;
+  const wp = mobile && mapFlow.state === STATES.NAV ? _mfWalkPoint() : null;
+  const cur = positionProvider.current();
+  return pdrPoint ?? wp ?? (cur ? getRoomDoorNode(cur.roomId) : null);
+}
+
+function _mfXyText(id, text) {
+  const el = _mf(id);
+  if (el.textContent !== text) el.textContent = text;
+  el.hidden = !text;
+}
+
+function _mfXyRender() {
+  const svg = _mf('xy-svg');
+  const maxW = _mf('xy-plot').clientWidth;
+  if (!maxW) return;
+  const maxH = Math.max(260, window.innerHeight - 250);
+  const beacons = installedBeacons(_mfXy.list, activeFloor);
+  const node = _mfXyUserNode();
+  const user = userPoint(node, activeFloor);
+
+  _mfXyText('xy-title', `Sơ đồ X,Y · ${floorName(activeFloor)}`);
+  _mfXyText('xy-data-status',
+    _mfXy.loading ? 'Đang tải dữ liệu beacon…'
+      : !_mfXy.list ? 'Không có dữ liệu beacon.'
+        : !beacons.length ? 'Chưa có beacon đã lắp ở tầng này.' : '');
+  _mfXyText('xy-user-status',
+    user ? `Vị trí của bạn: ${formatPoint(user)} m`
+      : node ? 'Chưa có vị trí của bạn ở tầng đang xem.' : 'Chưa có vị trí của bạn.');
+
+  // Chỉ vẽ lại khi dữ liệu hoặc kích thước đổi.
+  const key = JSON.stringify([activeFloor, beacons, user, maxW, maxH]);
+  if (key === _mfXy.key) return;
+  _mfXy.key = key;
+
+  const f = computeFrame({
+    widthM: data.coordSys?.building_width_m,
+    depthM: data.coordSys?.building_depth_m,
+    points: user ? [...beacons, user] : beacons,
+    maxW, maxH,
+  });
+  const el = (tag, attrs, text) => {
+    const n = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
+    if (text !== undefined) n.textContent = text;
+    svg.appendChild(n);
+    return n;
+  };
+  svg.replaceChildren();
+  svg.setAttribute('width', f.svgW);
+  svg.setAttribute('height', f.svgH);
+  svg.setAttribute('viewBox', `0 0 ${f.svgW} ${f.svgH}`);
+
+  const right = f.left + f.plotW, bottom = f.top + f.plotH;
+  el('rect', { class: 'xy-area', x: f.left, y: f.top, width: f.plotW, height: f.plotH });
+  for (const v of f.xTicks) {
+    el('line', { class: 'xy-grid', x1: f.px(v), y1: f.top, x2: f.px(v), y2: bottom });
+    el('text', { class: 'xy-tick', x: f.px(v), y: f.top - 6, 'text-anchor': 'middle' }, String(v));
+  }
+  for (const v of f.yTicks) {
+    el('line', { class: 'xy-grid', x1: f.left, y1: f.py(v), x2: right, y2: f.py(v) });
+    el('text', { class: 'xy-tick', x: f.left - 6, y: f.py(v) + 4, 'text-anchor': 'end' }, String(v));
+  }
+  el('text', { class: 'xy-axis', x: f.left + f.plotW / 2, y: 14, 'text-anchor': 'middle' }, 'X (m, hướng đông) →');
+  el('text', {
+    class: 'xy-axis', 'text-anchor': 'middle',
+    transform: `translate(${f.left - 34} ${f.top + f.plotH / 2}) rotate(-90)`,
+  }, '← Y (m, hướng nam)');
+
+  const marks = [];
+  if (user) {
+    for (const b of beacons) el('line', { class: 'xy-link', x1: f.px(user.x), y1: f.py(user.y), x2: f.px(b.x), y2: f.py(b.y) });
+  }
+  for (const b of beacons) {
+    const cx = f.px(b.x), cy = f.py(b.y);
+    el('path', { class: 'xy-beacon', d: `M${cx} ${cy - 8}l8 8-8 8-8-8z` });
+    marks.push({ cx, cy, text: beaconLabel(b, user) });
+  }
+  if (user) {
+    const cx = f.px(user.x), cy = f.py(user.y);
+    el('circle', { class: 'xy-user-ring', cx, cy, r: 9 });
+    el('circle', { class: 'xy-user-dot', cx, cy, r: 4.5 });
+    marks.push({ cx, cy, text: 'Bạn' });
+  }
+  const texts = marks.map((m) => el('text', { class: 'xy-label' }, m.text));
+  const sizes = texts.map((t) => t.getBBox());
+  const spots = placeLabels(
+    marks.map((m, i) => ({ cx: m.cx, cy: m.cy, w: sizes[i].width + 6, h: sizes[i].height + 2 })),
+    { w: f.svgW, h: bottom - 1 }, // không để nhãn đè lên viền dưới của mặt bằng
+  );
+  texts.forEach((t, i) => {
+    t.setAttribute('x', spots[i].x + 3);
+    t.setAttribute('y', spots[i].y + 1 - sizes[i].y);
+  });
+  svg.setAttribute('aria-label', `Sơ đồ X,Y. ${marks.map((m) => m.text).join('. ')}`);
 }
 
 // ── S3 ──

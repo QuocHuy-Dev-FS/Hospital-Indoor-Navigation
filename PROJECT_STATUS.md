@@ -1,5 +1,14 @@
 # PROJECT_STATUS
 
+## CP-KHUNG-XY-BEACON (2026-12-07) — Khung sơ đồ 2D trục X,Y
+
+**Kết quả: Hoàn thành DoD trên laptop (trình duyệt headless). CHƯA thử trên điện thoại thật. Phase giữ nguyên. Nhánh `feat/la-ban-https-vung-quet`, tính năng này CHƯA commit.**
+
+- Nút "X,Y" (máy tính và điện thoại): khung 2D X (đông), Y (nam), mét; beacon đã lắp của tầng đang xem, tọa độ và khoảng cách thẳng từ vị trí đang chọn (không đo từ RSSI).
+- Kiểm chứng: `npm test` 257/257; `npm run build` đạt; `npm run validate` 0 lỗi, 1 cảnh báo cũ; verifier ĐẠT, rà diff không có mục Chặn.
+- Hai mục CP-VUNG-QUET-HUONG và CP-DEV-HTTPS bên dưới đã commit ở `00a811c` (chưa push).
+- Báo cáo: `docs/agent-runs/2026-12-07-1125-khung-2d-xy-beacon.md`.
+
 ## CP-VUNG-QUET-HUONG (2026-12-07) — Vùng quét hình quạt phía trước chấm vị trí
 
 **Kết quả: Một phần: đã làm và kiểm trên laptop bằng hướng giả lập, CHƯA thử trên điện thoại thật. Phase giữ nguyên. Nhánh `main`, CHƯA commit.**

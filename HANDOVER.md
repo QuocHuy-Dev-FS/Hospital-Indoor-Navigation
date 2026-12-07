@@ -1,5 +1,14 @@
 # HANDOVER
 
+## Khung sơ đồ 2D trục X,Y (2026-12-07, CP-KHUNG-XY-BEACON)
+
+- Mã: `src/ui/beacon_xy.js` (hàm thuần), khối `_mfXy*` trong `src/main.js`, `#xy-dialog` trong `index.html`. Khung tự gọi `/api/beacons/public` mỗi lần mở; bản build tĩnh chỉ báo không có dữ liệu.
+- Chưa commit tính năng này. Phần HTTPS và vùng quét hướng đã commit `00a811c` trên `feat/la-ban-https-vung-quet` (chưa push).
+- Chưa thử trên điện thoại thật (`npm run dev:https` → `<IP laptop>:5443`).
+- Câu hỏi mở: `F1_B01` đang có `floorId` F2 (chỉ hiện ở "Tầng 1") — tầng gắn thật là tầng nào? Có cần đánh dấu "vị trí tin cậy thấp" trong khung?
+- Ghi chú nhỏ: khổ 320 px nút "Giấy khám" đè 8 px lên nút X,Y.
+- Báo cáo: `docs/agent-runs/2026-12-07-1125-khung-2d-xy-beacon.md`.
+
 ## Vùng quét hướng phía trước chấm vị trí (2026-12-07)
 
 - Đã làm (CP-VUNG-QUET-HUONG): hình quạt xanh mờ dần ở chấm `#mf-here`, chỉ theo hướng la bàn. Góc vẽ lấy từ hình chiếu của điểm cách 1 m theo hướng (`_mfOverlayUpdate` trong `src/main.js`).

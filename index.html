@@ -171,7 +171,7 @@
           <div class="view-switch" role="group" aria-label="Chế độ xem"><button id="mode-single" class="mode-btn active" data-mode="single" aria-pressed="true">Một tầng</button><button id="mode-all" class="mode-btn" data-mode="all" aria-pressed="false">Cả 3 tầng</button></div>
         </div>
         <div class="map-caption"><span class="map-caption-dot"></span><span id="map-floor-name">Tầng trệt</span><span id="map-room-count"></span><span class="model-disclaimer">Nội thất minh họa</span></div>
-        <div class="map-actions"><button id="btn-interior" class="map-fab" aria-label="Hiện nội thất" aria-pressed="true" title="Ẩn/hiện nội thất"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 11 9-7 9 7M5 10v10h14V10M9 20v-7h6v7"/></svg><span>Nội thất</span></button><button id="btn-go-to-me" class="map-fab" aria-label="Về vị trí của tôi" title="Về vị trí của tôi" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/><path d="M12 2v4m0 12v4M2 12h4m12 0h4"/></svg></button><button id="btn-reset-view" class="map-fab" aria-label="Reset góc nhìn" title="Xem toàn bộ tầng"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/><rect x="8" y="8" width="8" height="8" rx="1"/></svg><span>Toàn cảnh</span></button></div>
+        <div class="map-actions"><button id="btn-interior" class="map-fab" aria-label="Hiện nội thất" aria-pressed="true" title="Ẩn/hiện nội thất"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 11 9-7 9 7M5 10v10h14V10M9 20v-7h6v7"/></svg><span>Nội thất</span></button><button id="btn-go-to-me" class="map-fab" aria-label="Về vị trí của tôi" title="Về vị trí của tôi" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/><path d="M12 2v4m0 12v4M2 12h4m12 0h4"/></svg></button><button id="btn-xy-map" type="button" class="map-fab" aria-label="Sơ đồ X,Y: vị trí và khoảng cách đến beacon" title="Sơ đồ X,Y: khoảng cách đến beacon" aria-haspopup="dialog" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3v17h17"/><circle cx="9" cy="14" r="1.6"/><circle cx="17" cy="7" r="1.6"/><path d="m10.5 12.8 5-4.6" stroke-dasharray="2 2"/></svg><span>X,Y</span></button><button id="btn-reset-view" class="map-fab" aria-label="Reset góc nhìn" title="Xem toàn bộ tầng"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/><rect x="8" y="8" width="8" height="8" rx="1"/></svg><span>Toàn cảnh</span></button></div>
         <p class="map-help">Kéo để xoay · Cuộn để thu phóng · Bấm phòng để xem</p>
         <div id="sim-badge">Vị trí thủ công · Chưa dùng beacon thật</div>
         <div id="signal-lost-banner" hidden role="alert">Mất tín hiệu beacon — hãy chọn vị trí thủ công</div>
@@ -243,6 +243,7 @@
         <button id="mf-floor-chip" type="button" class="mf-fab" aria-label="Chọn tầng" aria-haspopup="true" aria-expanded="false" aria-controls="mf-floor-menu"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5 9-5z"/><path d="m3 13 9 5 9-5"/></svg><span id="mf-floor-label" class="sr-only">Tầng trệt</span></button>
         <button id="mf-reorient" type="button" class="mf-fab" aria-label="Định lại hướng bản đồ" title="Định lại hướng"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 4 9H8l4-9z"/><path d="m12 22-4-9h8l-4 9z" opacity=".45"/></svg></button>
         <button id="mf-compass" type="button" class="mf-fab" aria-pressed="false" aria-label="Xoay bản đồ theo hướng điện thoại" title="Xoay theo hướng (giữ lâu để căn hướng)"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5 5-2z"/></svg></button>
+        <button id="mf-xy-open" type="button" class="mf-fab" aria-label="Sơ đồ X,Y: vị trí và khoảng cách đến beacon" title="Sơ đồ X,Y" aria-haspopup="dialog"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3v17h17"/><circle cx="9" cy="14" r="1.6"/><circle cx="17" cy="7" r="1.6"/><path d="m10.5 12.8 5-4.6" stroke-dasharray="2 2"/></svg></button>
         <button id="mf-locate" type="button" class="mf-fab" aria-label="Vị trí của tôi" title="Vị trí của tôi"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/><path d="M12 2v4m0 12v4M2 12h4m12 0h4"/></svg></button>
       </div>
       <div id="mf-floor-menu" role="group" aria-label="Chọn tầng" hidden></div>
@@ -354,6 +355,15 @@
       <div id="mf-live" class="sr-only" aria-live="polite" role="status"></div>
     </div>
 
+    <!-- Khung sơ đồ 2D trục X,Y: vị trí người dùng và beacon đã lắp của tầng đang xem -->
+    <dialog id="xy-dialog" aria-labelledby="xy-title">
+      <div class="xy-head"><h2 id="xy-title">Sơ đồ X,Y</h2><button id="xy-close" type="button" aria-label="Đóng sơ đồ X,Y">Đóng ✕</button></div>
+      <p id="xy-data-status" role="status" hidden></p>
+      <p id="xy-user-status" role="status"></p>
+      <div id="xy-plot"><svg id="xy-svg" role="img" aria-label="Sơ đồ X,Y"></svg></div>
+      <p class="xy-legend"><span><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path class="xy-beacon" d="M8 1 15 8 8 15 1 8z"/></svg> Hình thoi: beacon đã lắp</span><span><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><circle class="xy-user-ring" cx="8" cy="8" r="6.5"/><circle class="xy-user-dot" cx="8" cy="8" r="3"/></svg> Chấm tròn có vòng: bạn</span></p>
+      <p class="xy-note">Khoảng cách là đường thẳng trên sơ đồ, không đo từ sóng beacon. Kích thước và hướng trục: cần xác nhận tại hiện trường.</p>
+    </dialog>
     <dialog id="map-help-dialog" aria-labelledby="help-title"><h2 id="help-title">Khám phá bản đồ bệnh viện</h2><ul><li>Kéo bản đồ để xoay. Cuộn chuột hoặc chụm hai ngón tay để thu phóng.</li><li>Chọn Tầng trệt, Tầng 1 hoặc Tầng 2. Góc nhìn được giữ khi đổi tầng.</li><li>Bấm vào sàn phòng để xem thông tin. Chọn Xem gần khi muốn phóng tới phòng.</li><li>Chọn điểm xuất phát và điểm đến, rồi bấm Tìm đường đi. Bật đường đi cho xe lăn khi cần.</li><li>Nút Nội thất giúp ẩn hoặc hiện đồ đạc minh họa.</li></ul><p>Bản thử nghiệm: sơ đồ, nội thất và vị trí cần được xác nhận tại hiện trường. Beacon chưa kết nối với bản đồ.</p><button id="btn-close-help" class="btn-primary">Đã hiểu</button></dialog>
 
     <!-- ═══ Bottom sheet thông tin phòng ══════════════════════════════════════ -->
