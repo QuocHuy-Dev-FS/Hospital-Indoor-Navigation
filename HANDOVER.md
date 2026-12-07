@@ -1,5 +1,68 @@
 # HANDOVER
 
+## Vùng quét hướng phía trước chấm vị trí (2026-12-07)
+
+- Đã làm (CP-VUNG-QUET-HUONG): hình quạt xanh mờ dần ở chấm `#mf-here`, chỉ theo hướng la bàn. Góc vẽ lấy từ hình chiếu của điểm cách 1 m theo hướng (`_mfOverlayUpdate` trong `src/main.js`).
+- Đã kiểm trên laptop với hướng **giả lập**; `npm test` 247/247, `npm run build` đạt. **Chưa thử trên điện thoại thật.**
+- Thử trên iPhone: `npm run dev:https` → `<IP laptop>:5443`, chọn vị trí của bạn, bấm nút la bàn. Link `http://…:5173` không dùng được.
+- Câu hỏi mở: hiện kéo bản đồ sẽ tắt la bàn nên vùng quét mất theo. Nếu muốn giữ vùng quét khi kéo (chỉ ngừng xoay bản đồ) thì cần chủ dự án chốt.
+- File sao lưu trước khi sửa: `*.bak-2026-12-07`. Chưa commit (cả phần HTTPS bên dưới).
+
+## Chẩn đoán: xoay theo hướng không chạy trên điện thoại (2026-12-07)
+
+**Trạng thái cuối (2026-12-07): đã xoay được trên iPhone thật qua `npm run dev:https` (chủ dự án xác nhận). Các mục "chưa thử" bên dưới là ghi chép trong lúc chẩn đoán.**
+
+- Người dùng chạy `npm run dev:lan`, mở `http://<IP LAN>:5173`. Đây là HTTP, không phải secure context, nên nút la bàn chỉ hiện toast "Xoay theo hướng cần mở bản đồ qua HTTPS." (`src/main.js`, `_compassToggle`).
+- Đã tái hiện trong trình duyệt của app (khổ 375×812): qua IP LAN `isSecureContext=false`, không có `DeviceOrientationEvent`, nút không bật. Qua `localhost`, với sự kiện hướng **giả lập**, bản đồ xoay đúng.
+- Vẫn **chưa thử trên điện thoại thật**.
+
+### Đã làm sau đó (CP-DEV-HTTPS)
+Chủ dự án chốt: dùng iPhone, bật HTTPS. Chưa commit.
+- Lệnh mới `npm run dev:https` (cổng 5443). `dev` và `dev:lan` giữ nguyên HTTP.
+- `tools/dev_cert.mjs`: chứng chỉ tự ký ở `%USERPROFILE%\.hin-dev-https` (ngoài dự án). `vite.config.js` chỉ bật HTTPS khi có `HIN_HTTPS_DIR`, và đặt `proxy: {}` để giữ HTTP/1.1 (công cụ beacon kiểm header `Host`).
+- Đã kiểm: `npm test` 242/242, `npm run build` đạt. Server HTTPS trả 200 với chứng chỉ được xác minh; `/api/beacons/placements` từ IP LAN vẫn 403; khóa riêng không đọc được qua mạng.
+- Chưa kiểm: giao diện qua HTTPS trong trình duyệt (trình duyệt của app không tin chứng chỉ tự ký) và iPhone thật.
+
+### Lần thử đầu (2026-12-07): chưa xoay được
+- Chủ dự án báo "chưa xoay được". Kiểm tra: terminal chỉ chạy `npm run dev:lan`, cổng 5443 không có server, một thiết bị trong Wi-Fi đang nối vào cổng 5173 (HTTP). Nhiều khả năng điện thoại đã dùng link HTTP (Cần xác nhận).
+- Tường lửa Windows đã cho Node nhận kết nối trên mạng Public (Wi-Fi hiện là Public).
+- Đã thêm dòng nhắc vào `dev:lan`: link http không dùng được la bàn. Đã bật server HTTPS ở 5443 để thử lại; chưa có kết quả trên iPhone qua HTTPS.
+
+### iPhone mở được 5173, không mở được 5443: đã tìm ra nguyên nhân và sửa
+- Nhật ký 10:15 (2026-12-07): thiết bị `172.16.29.185` (nhiều khả năng là iPhone) gọi 8 lần, đều là HTTP thường gửi vào cổng TLS (`ERR_SSL_HTTP_REQUEST`), không có lần bắt tay TLS nào. Tức địa chỉ được mở bằng `http://`, không phải `https://`.
+- Sửa: `tools/https_redirect.mjs` (gắn trong `vite.config.js`, chỉ khi có `HIN_HTTPS_DIR`): HTTP thường trên cổng 5443 được chuyển (307) sang `https`; kết nối TLS giữ nguyên.
+- Đã kiểm trên laptop với server thật: `https` 200 (localhost và IP LAN); `http` → 307 giữ đường dẫn; `/api/beacons/placements` loopback 200, IP LAN 403; HMR qua `wss` 101; `dev:lan` 5173 vẫn 200. `npm test` 244/244.
+- Thử lại trên iPhone (iOS 18.7, Safari): nhật ký 10:37 ghi bắt tay TLS thành công và tải trang; chủ dự án báo "đã xoay được".
+- Đã tắt server chẩn đoán và gỡ cấu hình tạm `diag-https`.
+
+### Cách thử lại
+- Chạy `npm run dev:https`, trên iPhone mở `<IP laptop>:5443`, bấm **Hiển thị chi tiết** → chấp nhận cảnh báo chứng chỉ, bấm nút la bàn, chọn Cho phép.
+- Thử xong thì tắt server (cả `dev:lan` 5173 nếu đang chạy): chúng cũng truy cập được qua mạng Radmin VPN.
+
+### Còn lại
+- `northAngleDeg` vẫn là 0 (Cần xác nhận): độ đúng hướng chưa đo; giữ lâu nút la bàn để căn theo một mốc.
+- Chưa thử: PDR qua HTTPS, Android, Màn hình chính iPhone.
+- Chưa commit.
+
+## Chạy trên laptop, chưa dùng Supabase/Vercel (2026-12-04 15:00)
+
+### Trạng thái Git thật (thay cho các ghi chú "chưa commit" bên dưới)
+- Toàn bộ công việc đến CP-BAN-DO-LA-BAN đã vào `main` qua PR #1 (`chore/buoc-0-bao-toan`) và PR #2 (`chore/go-file-claude-khoi-github`).
+- `main` = `origin/main` = `570302f`; không còn nhánh chưa gộp. Hai nhánh cũ vẫn còn ở máy và GitHub.
+
+### Quyết định của chủ dự án
+- Không dùng Supabase (mã không dùng; backend để Phase 1).
+- Chưa deploy Vercel. Chạy ứng dụng trên laptop bằng `npm run dev` (`http://localhost:5173`), có đủ công cụ beacon.
+
+### Lưu ý
+- Bản build tĩnh không có API beacon (`/api/*`) và không có `beacon-map*.json`. Điện thoại cần HTTPS cho la bàn, PDR, GPS.
+- Khi kiểm tra, cổng 5173 đang bị một tiến trình `node` nghe `0.0.0.0` chiếm (có thể là `dev:lan`). Không dừng.
+- Báo cáo: `docs/agent-runs/2026-12-04-1458-gop-nhanh-supabase-vercel.md`.
+
+### Việc cần người dùng
+- Chạy `npm run dev` để dùng trên laptop. Cần thử trên điện thoại thì chọn nơi host HTTPS (làm prompt riêng).
+- Quyết định có xóa 2 nhánh đã gộp không.
+
 ## CP-BAN-DO-LA-BAN (2026-12-04) — Bản đồ xoay theo hướng điện thoại
 
 ### Đã làm

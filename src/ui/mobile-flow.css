@@ -177,6 +177,11 @@ body.mobile-flow #mf-route-svg .mf-rt-casing.mf-rt-done { stroke: #ffffff; strok
 body.mobile-flow #mf-route-svg .mf-rt-line.mf-rt-done { stroke: var(--mf-route-done); }
 body.mobile-flow .mf-here, body.mobile-flow .mf-pin { position: fixed; left: 0; top: 0; z-index: 410; pointer-events: none; will-change: transform; }
 body.mobile-flow .mf-here[hidden], body.mobile-flow .mf-pin[hidden] { display: none !important; }
+/* Vùng quét hướng: gốc tại tâm chấm, JS xoay theo hướng la bàn */
+body.mobile-flow .mf-here-beam { position: absolute; left: 0; top: 0; width: 0; height: 0; }
+body.mobile-flow .mf-here-beam svg { position: absolute; left: -34px; top: -78px; }
+body.mobile-flow .mf-here-beam stop { stop-color: var(--mf-blue); }
+body.mobile-flow .mf-here.is-low .mf-here-beam stop { stop-color: #6b7a90; }
 body.mobile-flow .mf-here-dot {
   position: absolute; left: -11px; top: -11px; width: 22px; height: 22px; border-radius: 50%;
   background: var(--mf-blue); border: 3px solid #ffffff; box-sizing: border-box; box-shadow: 0 1px 5px rgba(0, 0, 0, 0.5);

@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   headingFromEvent, smoothAngle, angleDiffDeg, mapAzimuthFromHeading,
-  northFromLandmark, azimuthOfOffset, cameraOffsetForAzimuth,
+  northFromLandmark, azimuthOfOffset, cameraOffsetForAzimuth, screenBearingDeg,
 } from '../src/ui/compass_view.js';
 
 const read = (rel) => readFileSync(new URL(`../${rel}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
@@ -110,6 +110,28 @@ test('heading 0° → 90° làm góc camera quanh target đổi 90°', () => {
 test('offset thẳng đứng (không có thành phần ngang) thì giữ nguyên', () => {
   assert.deepEqual(cameraOffsetForAzimuth({ x: 0, y: 30, z: 0 }, 1), { x: 0, y: 30, z: 0 });
   assert.equal(azimuthOfOffset({ x: 0, y: 30, z: 0 }), null);
+});
+
+test('screenBearingDeg: góc trên màn hình tính từ phía trên, theo chiều kim đồng hồ', () => {
+  near(screenBearingDeg([100, 100], [100, 40]), 0);
+  near(screenBearingDeg([100, 100], [160, 100]), 90);
+  near(screenBearingDeg([100, 100], [100, 160]), 180);
+  near(screenBearingDeg([100, 100], [40, 100]), 270);
+  near(screenBearingDeg([0, 0], [1, -1]), 45, 1e-9);
+});
+
+test('screenBearingDeg: thiếu điểm, trùng điểm hoặc giá trị hỏng thì trả null', () => {
+  assert.equal(screenBearingDeg(null, [1, 1]), null);
+  assert.equal(screenBearingDeg([1, 1], null), null);
+  assert.equal(screenBearingDeg([5, 5], [5, 5]), null);
+  assert.equal(screenBearingDeg([0, 0], [NaN, 1]), null);
+});
+
+test('index.html: vùng quét hướng nằm trong #mf-here, dưới chấm và mặc định ẩn', () => {
+  const html = read('index.html');
+  const here = html.match(/<div id="mf-here"[\s\S]*?<\/div>/)?.[0] ?? '';
+  assert.match(here, /<span class="mf-here-beam" hidden>/);
+  assert.ok(here.indexOf('mf-here-beam') < here.indexOf('mf-here-dot'), 'vùng quét phải được vẽ trước (nằm dưới) chấm');
 });
 
 test('index.html có nút #mf-compass trong #mf-fabs với aria-pressed và aria-label', () => {

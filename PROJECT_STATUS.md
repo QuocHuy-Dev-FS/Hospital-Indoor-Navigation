@@ -1,5 +1,46 @@
 # PROJECT_STATUS
 
+## CP-VUNG-QUET-HUONG (2026-12-07) — Vùng quét hình quạt phía trước chấm vị trí
+
+**Kết quả: Một phần: đã làm và kiểm trên laptop bằng hướng giả lập, CHƯA thử trên điện thoại thật. Phase giữ nguyên. Nhánh `main`, CHƯA commit.**
+
+- Yêu cầu chủ dự án: thêm hình tam giác phía trước chấm xanh như các app bản đồ (kèm ảnh mẫu).
+- Hành vi: chỉ hiện khi nút la bàn đang bật, đã có hướng và chấm vị trí đang hiện; tắt la bàn (kể cả do kéo bản đồ) thì vùng quét mất. Chấm "tin cậy thấp" thì vùng quét màu xám.
+- Thay đổi: `index.html`, `src/ui/mobile-flow.css`, `src/ui/compass_view.js` (`screenBearingDeg`), `src/main.js`, `tests/compass_view.test.mjs`. Không thêm dependency.
+- Kiểm chứng:
+  - `npm test` 247/247 đạt; `npm run build` đạt;
+  - trình duyệt của app, khổ 375×812, quyền và sự kiện hướng **giả lập**: bật thì vùng quét hiện, hướng lên trên; đổi hướng 40° → 220° bản đồ xoay, vùng quét vẫn chỉ phía trước; tắt thì mất, chấm còn; console không có lỗi.
+- Chưa kiểm: điện thoại thật; độ đúng của hướng (`northAngleDeg` = 0, chưa đo).
+
+## CP-DEV-HTTPS (2026-12-07) — Server dev qua HTTPS để thử la bàn trên iPhone
+
+**Kết quả: Hoàn thành trong phạm vi mục này: chủ dự án xác nhận bản đồ đã xoay theo hướng trên iPhone thật (iOS 18.7, Safari). Phase giữ nguyên: Chuẩn bị → chờ Phase 0. Nhánh `main`, CHƯA commit.**
+
+- Lý do: cảm biến hướng của điện thoại chỉ chạy trên HTTPS (hoặc localhost), còn `dev:lan` là HTTP.
+- Thay đổi: lệnh mới `npm run dev:https` (cổng 5443); `tools/dev_cert.mjs`, `tools/https_redirect.mjs`, `tools/dev-lan.mjs`, `vite.config.js`, `package.json`, `tests/dev_https.test.mjs`. Không thêm dependency, không sửa mã app (`src/`).
+- Chứng chỉ tự ký nằm ở `%USERPROFILE%\.hin-dev-https`, ngoài dự án.
+- Sửa lỗi iPhone không mở được 5443: thiết bị gửi HTTP thường vào cổng HTTPS; nay cổng 5443 chuyển `http` sang `https`.
+- Kiểm chứng:
+  - `npm test` 244/244 đạt; `npm run build` đạt (còn cảnh báo chunk > 500 kB có từ trước);
+  - server HTTPS trả 200 với chứng chỉ được xác minh (localhost và IP LAN); `http` → 307 sang `https`;
+  - `/api/beacons/placements` từ IP LAN vẫn 403; khóa riêng không đọc được qua mạng.
+- Chưa kiểm: độ đúng của hướng (`northAngleDeg` = 0, chưa đo), PDR qua HTTPS, Android.
+
+## Ghi nhận 2026-12-04 15:00 — Gộp nhánh xong, chạy trên laptop, chưa dùng Supabase/Vercel
+
+**Không đổi mã. Phase giữ nguyên: Chuẩn bị → chờ Phase 0.**
+
+- Git (đã kiểm): không còn nhánh chưa gộp; `main` = `origin/main` = `570302f` (PR #1, PR #2). Các ghi chú "CHƯA commit" ở checkpoint bên dưới đã cũ.
+- Chủ dự án quyết định:
+  - không dùng Supabase;
+  - chưa deploy Vercel;
+  - chạy trên laptop bằng `npm run dev`.
+- Kiểm chứng:
+  - build bản sạch từ `HEAD` đạt (`dist/` 3,1 MB);
+  - server dev mở trang chào và bản đồ 3D, console 0 lỗi;
+  - `/api/beacons/public`, `/api/loc/new-code`, `/beacon-admin.html`, `/scan/` trả 200.
+- Báo cáo: `docs/agent-runs/2026-12-04-1458-gop-nhanh-supabase-vercel.md`.
+
 ## CP-BAN-DO-LA-BAN (2026-12-04) — Bản đồ xoay theo hướng điện thoại (nút la bàn)
 
 **Kết quả: Hoàn thành DoD 1–6. Verifier ĐẠT ngay vòng 1, rà diff không có mục Chặn. Phase giữ nguyên: Chuẩn bị → chờ Phase 0. Nhánh `chore/buoc-0-bao-toan`, CHƯA commit. CHƯA thử trên điện thoại thật.**

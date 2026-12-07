@@ -65,6 +65,17 @@ export function northFromLandmark(headingDeg, mapBearingRad) {
   return normalizeDeg(headingDeg - mapBearingRad / RAD);
 }
 
+// Góc trên màn hình (độ, 0 = phía trên, theo chiều kim đồng hồ) của hướng từ điểm from tới điểm to.
+// from/to là [x, y] theo px; trả null nếu thiếu điểm hoặc hai điểm trùng nhau.
+export function screenBearingDeg(from, to) {
+  if (!from || !to) return null;
+  const dx = to[0] - from[0];
+  const dy = to[1] - from[1];
+  const len = Math.hypot(dx, dy);
+  if (!Number.isFinite(len) || len < 1e-3) return null;
+  return normalizeDeg(Math.atan2(dx, -dy) / RAD);
+}
+
 // Góc bản đồ mà camera đang nhìn (radian), suy từ offset = camera − target; null nếu nhìn thẳng đứng.
 export function azimuthOfOffset(offset) {
   const r = Math.hypot(offset?.x, offset?.z);

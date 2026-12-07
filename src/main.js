@@ -27,7 +27,7 @@ import { summarizeRoute, pathUsesStairs, remainingDistance, landmarkHint } from 
 import { buildWalkTrack, walkSpeed, createWalkState, stepWalk, syncWalkState, pointAt } from './nav/route_walk.js';
 import { createPdrTrack, isPdrStepLength, mapBearing } from './positioning/pdr.js';
 import { createPdrMotion } from './positioning/pdr_motion.js';
-import { headingFromEvent, smoothAngle, angleDiffDeg, mapAzimuthFromHeading, northFromLandmark, azimuthOfOffset, cameraOffsetForAzimuth } from './ui/compass_view.js';
+import { headingFromEvent, smoothAngle, angleDiffDeg, mapAzimuthFromHeading, northFromLandmark, azimuthOfOffset, cameraOffsetForAzimuth, screenBearingDeg } from './ui/compass_view.js';
 import { BeaconLayer } from './scene/BeaconLayer.js';
 import { initVisitUI } from './ui/visitUI.js';
 import { roomsWithBeacons, filterRoomsWithBeacon } from './positioning/beacon_placement.js';
@@ -2423,6 +2423,7 @@ function _compassStop(message) {
   _compass.eventName = null;
   _compass.raw = null; _compass.heading = null;
   _compassRenderButton();
+  quality.requestRender(); // gỡ vùng quét hướng ngay
   if (message) showToast(message, 'info');
 }
 
@@ -2447,6 +2448,12 @@ function _compassToggle() {
   });
 }
 
+// Góc bản đồ (radian) mà điện thoại đang chỉ tới; null nếu la bàn tắt hoặc chưa có hướng
+function _compassAzimuth() {
+  if (!_compass.on || _compass.heading === null) return null;
+  return mapAzimuthFromHeading(_compass.heading, _compass.northOverride ?? data?.coordSys?.northAngleDeg ?? 0);
+}
+
 function _compassTick(nowMs) {
   if (!_compass.on) return;
   if (!_mfActive()) { _compassStop(); return; }
@@ -2456,9 +2463,10 @@ function _compassTick(nowMs) {
     return;
   }
   if (_compass.raw === null) return;
+  const first = _compass.heading === null;
   _compass.heading = smoothAngle(_compass.heading, _compass.raw, COMPASS_SMOOTH);
-  const north = _compass.northOverride ?? data?.coordSys?.northAngleDeg ?? 0;
-  const az = mapAzimuthFromHeading(_compass.heading, north);
+  if (first) quality.requestRender(); // hiện vùng quét kể cả khi camera đã đúng hướng
+  const az = _compassAzimuth();
   if (az === null) return;
   _compassOffset.copy(camera.position).sub(controls.target);
   const curAz = azimuthOfOffset(_compassOffset);
@@ -2719,6 +2727,14 @@ function _mfOverlayUpdate() {
     if (le.textContent !== lbl) le.textContent = lbl;
   }
   here.hidden = !hp;
+
+  // Vùng quét hướng phía trước chấm: chiếu một điểm cách 1 m theo hướng la bàn để lấy góc trên màn hình
+  const beam = here.querySelector('.mf-here-beam');
+  const az = hp ? _compassAzimuth() : null;
+  const beamDeg = az === null ? null
+    : screenBearingDeg(hp, proj({ x: hereNode.x + Math.sin(az), y: hereNode.y, z: hereNode.z - Math.cos(az) }, 0.1));
+  if (beamDeg !== null) beam.style.transform = `rotate(${beamDeg.toFixed(1)}deg)`;
+  beam.hidden = beamDeg === null;
 
   // Ghim đích
   const pin = _mf('mf-pin');

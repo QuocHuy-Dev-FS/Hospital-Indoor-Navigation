@@ -128,7 +128,18 @@ Truy cập qua `http://<IP>` **không phải secure context**, vì vậy các AP
 - Web Bluetooth (quét beacon BLE)
 - Các API yêu cầu HTTPS khác
 
-Để dùng được những tính năng này khi dev, cần bật HTTPS — quyết định này cần chủ dự án chốt riêng.
+Để thử la bàn hoặc PDR trên điện thoại, chạy server dev qua HTTPS (chủ dự án chốt 2026-12-07):
+
+```bash
+npm run dev:https
+```
+
+- Mở `https://<IP>:5443` (terminal in sẵn link). Cổng khác `dev:lan` nên hai server chạy song song được.
+- Gõ thiếu `https://` (hoặc trình duyệt tự dùng `http`) thì cổng 5443 tự chuyển sang `https`.
+- Chứng chỉ tự ký được tạo bằng `openssl` (đi kèm Git for Windows) tại `%USERPROFILE%\.hin-dev-https`, ngoài dự án. Không chia sẻ file `key.pem`. Đổi mạng Wi-Fi (đổi IP) thì chứng chỉ được tạo lại.
+- iPhone (Safari) lần đầu sẽ cảnh báo chứng chỉ: **Show Details** (Hiển thị chi tiết) → **visit this website**. Chỉ chấp nhận cảnh báo cho đúng địa chỉ laptop của bạn.
+- Đã xoay được theo hướng trên iPhone thật (iOS 18.7, Safari; 2026-12-07). Độ đúng của hướng chưa đo; giữ lâu nút la bàn để căn theo một mốc.
+- Đây là server dev, chỉ dùng để thử trong mạng tin cậy; tắt (Ctrl+C) khi xong.
 
 **Kiểm tra và build:**
 ```bash
@@ -149,7 +160,7 @@ Luồng "Khám phá bản đồ 3D" kiểu Google Maps (S0 khám phá, S1 tìm k
 Giới hạn:
 - GPS và Web Bluetooth cần HTTPS nên không chạy qua `http://<IP>`. Dùng chọn vị trí thủ công, `?from=<roomId>` hoặc bridge demo (trong bộ chọn điểm xuất phát).
 - Geofence hiện ở trạng thái "chưa cấu hình" (`data/geofence.json`), nên ứng dụng không hỏi GPS.
-- HTTPS cho dev chưa được cài đặt; đây là câu hỏi mở cần chủ dự án chốt.
+- Cần HTTPS khi dev (la bàn, PDR): dùng `npm run dev:https`, xem mục "Truy cập từ điện thoại khi dev".
 - Vị trí người dùng chỉ nằm trong bộ nhớ trang, không lưu, không gửi, không đưa vào URL.
 
 ### Bản thử nghiệm mốc QR trên iPhone

@@ -1,6 +1,9 @@
+import { readFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
+import path from 'node:path';
 import { defineConfig } from 'vite';
 import { addPlacementRoutes } from './tools/beacon_placement_server.mjs';
+import { redirectPlainHttp } from './tools/https_redirect.mjs';
 
 // Chỉ đóng gói dữ liệu mẫu, font và ảnh thương hiệu được phép công khai (liệt kê tường minh).
 const publicData = [
@@ -81,6 +84,17 @@ function _addRelayRoutes(middlewares) {
   });
 }
 
+// `npm run dev:https` (tools/dev-lan.mjs --https) đặt HIN_HTTPS_DIR; không đặt thì giữ HTTP như cũ.
+function devHttpsOptions(dir = process.env.HIN_HTTPS_DIR) {
+  if (!dir) return {};
+  return {
+    https: { key: readFileSync(path.join(dir, 'key.pem')), cert: readFileSync(path.join(dir, 'cert.pem')) },
+    // proxy rỗng khiến Vite dùng HTTP/1.1 thay vì HTTP/2. Công cụ beacon kiểm tra header Host, HTTP/2 không gửi header này.
+    proxy: {},
+    open: false,
+  };
+}
+
 export default defineConfig({
   root: '.',
   publicDir: 'public',
@@ -99,6 +113,7 @@ export default defineConfig({
   server: {
     port: 5173,
     open: true,
+    ...devHttpsOptions(),
   },
   plugins: [
     {
@@ -124,6 +139,13 @@ export default defineConfig({
           const source = await readFile(new URL(`./public/${fileName}`, import.meta.url));
           this.emitFile({ type: 'asset', fileName, source });
         }
+      },
+    },
+    {
+      // Chỉ khi chạy dev:https: địa chỉ gõ thiếu "https://" được chuyển sang https thay vì lỗi.
+      name: 'dev-http-to-https',
+      configureServer(server) {
+        if (process.env.HIN_HTTPS_DIR && server.httpServer) redirectPlainHttp(server.httpServer);
       },
     },
     {
