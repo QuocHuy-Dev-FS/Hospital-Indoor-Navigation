@@ -32,6 +32,8 @@ import { BeaconLayer } from './scene/BeaconLayer.js';
 import { initVisitUI } from './ui/visitUI.js';
 import { installedBeacons, userPoint, formatPoint, beaconLabel, computeFrame, placeLabels } from './ui/beacon_xy.js';
 import { roomsWithBeacons, filterRoomsWithBeacon } from './positioning/beacon_placement.js';
+import { isNativeApp, nativeStatusMessage } from './positioning/native_beacon_source.js';
+import { setupNativeApp, showNativeNotice } from './ui/native_app.js';
 
 // ─── URL Params ───────────────────────────────────────────────────────────────
 const params   = new URLSearchParams(location.search);
@@ -41,6 +43,7 @@ const isDebug  = params.has('debug');
 const isMock   = params.has('mock'); // ?mock=1 — phát chuỗi phòng giả theo tuyến
 if (isKiosk) document.body.classList.add('kiosk-mode');
 const isForce2D = params.has('force2d');
+const isNative = isNativeApp(); // app iOS (Capacitor); luôn false trên web
 
 // ─── WebGL fallback ───────────────────────────────────────────────────────────
 // reason: 'no-webgl' | 'renderer-failed' | 'force2d'
@@ -553,8 +556,8 @@ async function _buildScene() {
   // Hiện badge MOCK
   if (isMock) document.getElementById('nav-mock-badge')?.removeAttribute('hidden');
 
-  // Kích hoạt BLE adapter khi ?beacon=real
-  if (params.get('beacon') === 'real') {
+  // Kích hoạt BLE adapter khi ?beacon=real; app iOS tự bật
+  if (isNative || params.get('beacon') === 'real') {
     _startBLEAdapter();
   }
 
@@ -1069,6 +1072,7 @@ function initUI() {
     const scanLink = document.getElementById('btn-scan-ble');
     if (scanLink) scanLink.style.display = '';
   }
+  if (isNative) setupNativeApp();
 }
 
 // ─── Show main ────────────────────────────────────────────────────────────────
@@ -1455,6 +1459,8 @@ document.getElementById('splash-start')?.addEventListener('click', () => {
 
 // ─── BLE Adapter ─────────────────────────────────────────────────────────────
 async function _startBLEAdapter() {
+  // App iOS đọc beacon qua plugin native, không cần Web Bluetooth.
+  if (isNative) return _startNativeBeacons();
   // iPhone/Safari không có Web Bluetooth: báo rõ cách thay thế, không tải adapter.
   if (!('bluetooth' in navigator)) {
     showToast('Trình duyệt này không đọc được beacon (iPhone cần ứng dụng riêng). Hãy quét mã QR tại phòng hoặc chọn vị trí thủ công.', 'info');
@@ -1482,6 +1488,34 @@ async function _startBLEAdapter() {
   } catch (e) {
     console.warn('[BLE] Không khởi động được BLE adapter:', e.message);
     showToast(`BLE: ${e.message ?? 'Lỗi khởi động'}`, 'info');
+  }
+}
+
+// App iOS: không ghi log, không lưu; chỉ đưa phòng hiện tại vào positionProvider.
+async function _startNativeBeacons() {
+  const noMap = 'Bản cài đặt này không có bản đồ beacon. Cần build lại bằng "npm run build:ios".';
+  try {
+    const { loadBeaconMap } = await import('./positioning/load_beacon_map.js');
+    const loaded = await loadBeaconMap().catch(() => null);
+    if (loaded?.source !== 'local') { showNativeNotice(noMap); return; }
+
+    const adapter = await import('./positioning/ble_adapter.js');
+    await adapter.start(loaded.map, ({ roomId, status }) => {
+      if (status === 'near-room') {
+        positionProvider.report({ source: 'native', roomId, confidence: 1 });
+        quality.requestRender();
+      } else if (status === 'lost') {
+        positionProvider.markLost('native');
+        updatePositionStatus('lost');
+        document.getElementById('signal-lost-banner').hidden = false;
+        showToast('Mất tín hiệu beacon — hãy chọn vị trí thủ công hoặc quét QR mốc gần nhất', 'info');
+      }
+    }, {
+      onAlive: () => positionProvider.touch('native'),
+      onStatus: (status) => showNativeNotice(nativeStatusMessage(status)),
+    });
+  } catch (e) {
+    showNativeNotice(`Không khởi động được dò beacon: ${e.message ?? 'lỗi không rõ'}`);
   }
 }
 

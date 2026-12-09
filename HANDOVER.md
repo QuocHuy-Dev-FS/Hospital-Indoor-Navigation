@@ -1,5 +1,17 @@
 # HANDOVER
 
+## App iPhone đọc beacon (2026-12-09, CP-SPIKE-IOS-BEACON)
+
+- Nhánh `feat/spike-capacitor-ios` tách từ `f7361d4` (commit đã gồm khung X,Y). Chủ dự án cho phép commit và push nhánh này ngày 2026-12-09 (push kèm `00a811c`, `f7361d4`); chưa mở PR, chưa gộp vào `main`.
+- Mã chính: `ios/App/App/HinBeaconPlugin.swift`, `src/positioning/native_beacon_source.js`, `src/ui/native_app.js`, `tools/build_ios.mjs`. Build theo `docs/IOS_BUILD.md`.
+- Swift chưa biên dịch. Chờ quản lý chạy trên Mac + iPhone và điền bảng kiểm tra mục 6.
+- Gửi riêng `data/beacon-map.local.json` (hiện 1 beacon). Không nén cả thư mục dự án để gửi: `ios/App/App/public/` chứa UUID thật.
+- Câu hỏi mở:
+  1. Đang dẫn đường mà mất tín hiệu, nếu đã từng chọn vị trí thì chấm nhảy về điểm cũ và ghi "Mốc đã xác nhận", banner bị ẩn (`src/ui/mobile-flow.css:91`, `compute()` trong `position_provider.js`). Có từ trước spike. Sửa trước khi giao người dùng thật?
+  2. Tài khoản Apple nào ký app, Bundle ID `vn.quany7a.hin` có đăng ký được không?
+  3. `tar` (high, theo `@capacitor/cli`) trong `npm audit`: chấp nhận cho bản thử?
+- Báo cáo: `docs/agent-runs/2026-12-09-1036-spike-capacitor-ios-doc-beacon.md`.
+
 ## Khung sơ đồ 2D trục X,Y (2026-12-07, CP-KHUNG-XY-BEACON)
 
 - Mã: `src/ui/beacon_xy.js` (hàm thuần), khối `_mfXy*` trong `src/main.js`, `#xy-dialog` trong `index.html`. Khung tự gọi `/api/beacons/public` mỗi lần mở; bản build tĩnh chỉ báo không có dữ liệu.

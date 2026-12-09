@@ -178,6 +178,7 @@ QR chứa mã mốc tĩnh. Việc chọn mốc trong ứng dụng chỉ cập nh
 
 - Dùng được: bản đồ, tìm phòng, chỉ đường, đọc to, mốc QR (`/?at=<roomId>`) và PDR (`?pdr=1`; cần chạm để cấp quyền chuyển động, chỉ chạy qua HTTPS).
 - Không có beacon tự động: Safari không hỗ trợ Web Bluetooth, nên `?beacon=real` chỉ hiện thông báo hướng dẫn quét QR hoặc chọn vị trí thủ công. Đọc beacon trên iPhone cần ứng dụng riêng (xem `docs/agent-runs/2026-12-04-1000-ra-soat-va-duong-len-iphone.md`).
+- Bản thử app iOS đọc beacon (Capacitor, chưa kiểm chứng trên máy thật): cách build và cài xem `docs/IOS_BUILD.md`.
 - Nút "Xoay theo hướng" (biểu tượng la bàn, cạnh "Định lại hướng"): bản đồ xoay để hướng điện thoại đang chỉ nằm phía trên màn hình. Chỉ chạy qua HTTPS và cần chạm nút để cấp quyền hướng; tự tắt khi kéo bản đồ, bấm lại nút hoặc rời trang. Giữ lâu nút để căn hướng bằng một mốc phía trước (độ lệch chỉ giữ trong RAM).
 - Nút "Sơ đồ X,Y" (máy tính và điện thoại): khung 2D trục X (đông), Y (nam), đơn vị mét, hiện beacon đã lắp của tầng đang xem và khoảng cách thẳng từ vị trí đang chọn (không đo từ RSSI). Cần dev server (`/api/beacons/public`); bản build tĩnh chỉ báo không có dữ liệu.
 - Tùy chọn: dán thẻ NFC NDEF chứa cùng link `/?at=<roomId>` cạnh mã QR (iPhone XS trở lên đọc thẻ nền — Cần xác nhận trên máy thật).

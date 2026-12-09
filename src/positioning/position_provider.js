@@ -78,6 +78,14 @@ export function createPositionProvider({ now = () => Date.now() } = {}) {
       emit();
     },
 
+    /** Gia hạn bản ghi beacon vẫn đúng; chỉ thông báo nếu trạng thái đổi (vd. vừa hết quá hạn). */
+    touch(source) {
+      const r = records.get(source);
+      if (!r || r.lost) return;
+      r.timestamp = now();
+      api.refresh();
+    },
+
     markLost(source) {
       const r = records.get(source);
       if (!r) return;

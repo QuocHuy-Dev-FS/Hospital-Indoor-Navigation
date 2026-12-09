@@ -62,3 +62,10 @@ bench/measurements/*.csv
 # Ảnh public/brand/*.jpg (logo, ảnh trang chào) được chủ dự án cho công khai từ 2026-12-04.
 assets/models/*.glb
 data/survey/
+
+# iOS (Capacitor): bản web đã sync và bản đồ beacon thật không được vào Git
+ios/App/App/public/
+beacon-map.local.json
+ios/**/xcuserdata/
+ios/**/DerivedData/
+.DS_Store

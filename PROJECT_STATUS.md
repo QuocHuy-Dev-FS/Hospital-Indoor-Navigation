@@ -1,5 +1,14 @@
 # PROJECT_STATUS
 
+## CP-SPIKE-IOS-BEACON (2026-12-09) — App iPhone (Capacitor 8) đọc beacon
+
+**Kết quả: Một phần. Đạt DoD 1–6 trên Windows. Mã Swift CHƯA biên dịch, CHƯA thử trên iPhone (DoD 7). Phase giữ nguyên "Chuẩn bị". Nhánh `feat/spike-capacitor-ios` (commit và push theo phép của chủ dự án ngày 2026-12-09; chưa gộp vào `main`).**
+
+- Project `ios/`, plugin `HinBeacon` (CoreLocation, chỉ khi app đang mở), màn Chẩn đoán beacon, `npm run build:ios`, hướng dẫn `docs/IOS_BUILD.md`. Thêm 3 gói Capacitor 8.6.3.
+- Kiểm chứng: `npm test` 273/273; `npm run build` và `npm run build:ios` đạt; `npm run validate` 0 lỗi, 1 cảnh báo; verifier ĐẠT sau 1 vòng sửa, rà diff không có mục Chặn; không thấy UUID thật trong file sẽ vào Git.
+- Chưa dùng để dẫn đường thật: bản đồ còn giả định, file beacon local chỉ có 1 beacon.
+- Báo cáo: `docs/agent-runs/2026-12-09-1036-spike-capacitor-ios-doc-beacon.md`.
+
 ## CP-KHUNG-XY-BEACON (2026-12-07) — Khung sơ đồ 2D trục X,Y
 
 **Kết quả: Hoàn thành DoD trên laptop (trình duyệt headless). CHƯA thử trên điện thoại thật. Phase giữ nguyên. Nhánh `feat/la-ban-https-vung-quet`, tính năng này CHƯA commit.**

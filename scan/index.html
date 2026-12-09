@@ -42,6 +42,15 @@
     a.back { display: inline-block; margin-top: 18px; font-size: 0.85rem; color: var(--clr-primary); text-decoration: none; }
     a.back:hover { text-decoration: underline; }
     #error-msg { color: #c62828; font-size: 0.85rem; margin-top: 8px; display: none; }
+    /* Chỉ dùng trong app iOS */
+    body.native-app { padding-top: calc(env(safe-area-inset-top, 0px) + 20px); padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 20px); }
+    #diag-section h2 { font-size: 1rem; color: var(--clr-primary); margin-bottom: 8px; }
+    #diag-section p { font-size: 0.9rem; line-height: 1.5; }
+    #diag-permission { color: var(--clr-warn); font-weight: 600; }
+    #diag-list { list-style: none; margin-top: 8px; }
+    #diag-list li { border-top: 1px solid var(--clr-border); padding: 8px 0; font-size: 0.8rem; }
+    #diag-list .diag-key { word-break: break-all; }  /* chỉ khóa dài được ngắt giữa chừng */
+    #diag-list .diag-value { white-space: nowrap; }  /* "RSSI -x dBm" luôn liền nhau */
   </style>
 </head>
 <body>
@@ -73,6 +82,16 @@
     </div>
   </div>
 
+  <!-- ═══ Chẩn đoán (chỉ trong app iOS; không lưu, không gửi, không ghi log) ═══ -->
+  <div id="diag-section" class="card" hidden>
+    <h2>Chẩn đoán beacon</h2>
+    <p id="diag-permission" role="alert" hidden></p>
+    <p>Số beacon đã thấy: <strong id="diag-count">0</strong></p>
+    <p>Mẫu cuối: <span id="diag-last">chưa có</span></p>
+    <ul id="diag-list"></ul>
+    <p style="color:var(--clr-muted);">Không thấy beacon: kiểm tra Bluetooth đang bật, beacon đang có nguồn và đã cho phép vị trí chính xác.</p>
+  </div>
+
   <!-- ═══ Bridge relay mode (laptop → phone) ══════════════════════════════ -->
   <div id="bridge-relay-section" class="card" style="margin-top:6px;">
     <h2 style="font-size:1rem;color:var(--clr-primary);margin-bottom:8px;">📶 Cầu nối máy tính → Điện thoại</h2>
@@ -99,6 +118,9 @@
     import { RealSource, detectBluetooth } from '../bench/beacon-source.js';
     import { RoomResolver }                from '../bench/room-resolver.js';
     import { loadBeaconMap }               from '../src/positioning/load_beacon_map.js';
+    import { isNativeApp, NativeSource, uuidsFromBeaconMap, nativeStatusMessage }
+                                           from '../src/positioning/native_beacon_source.js';
+    import { DEFAULT_PARAMS }              from '../bench/room-resolver.js';
 
     const btnScan = document.getElementById('btn-scan');
     const btnStop = document.getElementById('btn-stop');
@@ -109,9 +131,14 @@
     const roomNameEl = document.getElementById('room-name-display');
     const roomIdEl   = document.getElementById('room-id-display');
 
+    // App iOS đọc beacon qua plugin native, không cần Web Bluetooth.
+    const isNative = isNativeApp();
+    const seen = new Map(); // beaconKey → { rssi, timestamp }; chỉ trong RAM
+    let lastSampleAt = 0;
+
     // Kiểm tra hỗ trợ trình duyệt
     const { hasBluetooth } = detectBluetooth();
-    if (!hasBluetooth) {
+    if (!isNative && !hasBluetooth) {
       document.getElementById('scan-section').style.display = 'none';
       document.getElementById('fallback-section').style.display = 'block';
     }
@@ -141,20 +168,25 @@
 
       beaconMap = await loadScanBeaconMap();
       if (beaconMap.length === 0) {
-        setError('Chưa có dữ liệu beacon (placeholder). Cập nhật data/beacon-map.json sau khi có Run in RAM.');
+        setError(isNative
+          ? 'Bản cài đặt này không có bản đồ beacon. Cần build lại bằng "npm run build:ios".'
+          : 'Chưa có dữ liệu beacon (placeholder). Cập nhật data/beacon-map.json sau khi có Run in RAM.');
         btnScan.disabled = false;
         return;
       }
       resolver = new RoomResolver(beaconMap);
 
       try {
-        realSrc = new RealSource();
+        realSrc = isNative
+          ? new NativeSource({ uuids: uuidsFromBeaconMap(beaconMap), onStatus: showPermission })
+          : new RealSource();
         await realSrc.start(onAdvertisement);
         statusEl.textContent = '🔵 Đang quét BLE…';
         btnStop.style.display = 'block';
       } catch (e) {
         setError(e.message ?? String(e));
         btnScan.disabled = false;
+        if (isNative) realSrc?.stop(); // gỡ listener đã đăng ký dở
         realSrc = null;
       }
     });
@@ -165,6 +197,8 @@
       realSrc?.stop();
       realSrc = null;
       clearTimeout(resolveTimer);
+      resolveTimer = null;
+      lastSampleAt = 0;
       btnScan.disabled = false;
       btnStop.style.display = 'none';
       statusEl.textContent = 'Đã dừng quét.';
@@ -172,6 +206,14 @@
 
     function onAdvertisement(ev) {
       resolver.addSample(ev.beaconKey, ev.rssi, ev.timestamp);
+      if (isNative) {
+        lastSampleAt = Date.now();
+        seen.set(ev.beaconKey, { rssi: ev.rssi, timestamp: ev.timestamp });
+        renderDiag();
+        // Nhiều nhóm UUID gửi lệch nhau: không dời lịch đã hẹn.
+        if (resolveTimer === null) resolveTimer = setTimeout(() => { resolveTimer = null; runResolve(); }, 300);
+        return;
+      }
       clearTimeout(resolveTimer);
       resolveTimer = setTimeout(runResolve, 300);
     }
@@ -191,7 +233,7 @@
           btnGoto.style.display = 'block';
           btnGoto.onclick = () => {
             stopScan();
-            location.href = `/?at=${encodeURIComponent(roomId)}`;
+            location.href = `${isNative ? '/index.html' : '/'}?at=${encodeURIComponent(roomId)}`;
           };
         }
       } else if (result.status === 'lost') {
@@ -210,6 +252,56 @@
     // Link về trang chính
     const backLink = document.querySelector('a.back');
     if (backLink) backLink.href = document.referrer.includes(location.host) ? document.referrer : '/';
+
+    // ─── App iOS: màn chẩn đoán ──────────────────────────────────────────────
+    function showPermission(status) {
+      const el = document.getElementById('diag-permission');
+      const message = nativeStatusMessage(status);
+      el.textContent = message ?? '';
+      el.hidden = !message;
+    }
+
+    function renderDiag() {
+      document.getElementById('diag-count').textContent = String(seen.size);
+      const items = [...seen].sort((a, b) => b[1].rssi - a[1].rssi).map(([key, sample]) => {
+        const li = document.createElement('li');
+        li.append(diagPart('diag-key', key), ' · ', diagPart('diag-value', `RSSI ${sample.rssi} dBm`),
+          ' · ', diagPart('diag-value', ago(sample.timestamp)));
+        return li;
+      });
+      document.getElementById('diag-list').replaceChildren(...items);
+      const newest = Math.max(0, ...[...seen.values()].map((s) => s.timestamp));
+      if (newest) {
+        document.getElementById('diag-last').textContent =
+          `${new Date(newest).toLocaleTimeString('vi-VN')} (${ago(newest)})`;
+      }
+    }
+
+    function diagPart(className, text) {
+      const span = document.createElement('span');
+      span.className = className;
+      span.textContent = text;
+      return span;
+    }
+
+    function ago(timestamp) {
+      return `${Math.max(0, Math.round((Date.now() - timestamp) / 1000))} giây trước`;
+    }
+
+    if (isNative) {
+      document.body.classList.add('native-app');
+      document.querySelector('meta[name="viewport"]').content += ', viewport-fit=cover';
+      document.querySelector('.subtitle').textContent = 'Ứng dụng iOS: đọc beacon bằng CoreLocation khi app đang mở';
+      document.getElementById('bridge-relay-section').style.display = 'none';
+      document.getElementById('diag-section').hidden = false;
+      backLink.href = '/index.html';
+      setInterval(() => {
+        renderDiag();
+        // Beacon tắt thì không còn mẫu đến: tự resolve khi mọi mẫu đã hết hạn.
+        if (lastSampleAt && Date.now() - lastSampleAt > DEFAULT_PARAMS.sampleTTL_ms) runResolve();
+      }, 1000);
+      btnScan.click(); // mở màn là quét luôn
+    }
 
     // ─── Bridge relay mode (laptop → điện thoại) ─────────────────────────────
     // Laptop kết nối bridge.py WebSocket, xử lý beacons → room, push đến relay.
