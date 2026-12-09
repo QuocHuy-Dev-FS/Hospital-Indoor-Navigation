@@ -24,6 +24,8 @@
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSBluetoothAlwaysUsageDescription</key>
+	<string>Ứng dụng chỉ kiểm tra Bluetooth đang bật hay tắt để báo cho bạn khi cần bật lại. Ứng dụng không quét, không kết nối thiết bị Bluetooth nào và không lưu hay gửi dữ liệu.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Ứng dụng dùng vị trí khi đang mở để dò beacon Bluetooth trong bệnh viện và cho biết bạn đang ở gần phòng nào. Vị trí không được lưu và không được gửi đi.</string>
 	<key>UIApplicationSceneManifest</key>

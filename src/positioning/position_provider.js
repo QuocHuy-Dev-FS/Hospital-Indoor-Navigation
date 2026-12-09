@@ -36,13 +36,18 @@ export function createPositionProvider({ now = () => Date.now() } = {}) {
       const r = records.get(src);
       if (r && (!user || r.timestamp >= user.timestamp)) user = r;
     }
-    if (user) return { ...user, lowConfidence: false, isUserChosen: true };
-    // 3. Chỉ còn beacon yếu/mất/quá hạn: giữ điểm cuối ở trạng thái độ tin cậy thấp
+    // Bản ghi beacon mới nhất (còn hiệu lực hay không); dùng cho bước 2 và bước 3
     let last = null;
     for (const src of BEACON_SOURCES) {
       const r = records.get(src);
       if (r && (!last || r.timestamp > last.timestamp)) last = r;
     }
+    // Chỉ khi người dùng chọn SAU lần beacon cuối thì lựa chọn của họ mới thắng. Nếu beacon mới hơn
+    // đã mất/quá hạn thì KHÔNG nhảy về điểm đã chọn cũ: rơi xuống bước 3 (giữ điểm beacon cuối, độ tin cậy thấp).
+    if (user && !(last && last.timestamp > user.timestamp)) {
+      return { ...user, lowConfidence: false, isUserChosen: true };
+    }
+    // 3. Chỉ còn beacon yếu/mất/quá hạn: giữ điểm cuối ở trạng thái độ tin cậy thấp
     if (last) return { ...last, lowConfidence: true, isUserChosen: false };
     return null;
   }

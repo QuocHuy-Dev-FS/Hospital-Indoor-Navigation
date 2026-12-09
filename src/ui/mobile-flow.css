@@ -88,7 +88,13 @@ body.mobile-flow #signal-lost-banner {
   z-index: 70;
 }
 body.mobile-flow #signal-lost-banner[hidden] { display: none !important; }
-body.mobile-flow[data-mf-state="S3"] #signal-lost-banner { display: none !important; }
+/* S3: banner nằm phía TRÊN thanh dưới (--mf-sheet-h = chiều cao #mf-nav-bottom), lệch trái để chừa cột nút nổi bên phải;
+   không đè thanh chỉ dẫn phía trên (#mf-nav-top cao thay đổi) và không chặn chạm vào bản đồ. */
+body.mobile-flow[data-mf-state="S3"] #signal-lost-banner {
+  position: fixed; top: auto; bottom: calc(var(--mf-sheet-h, 0px) + var(--mf-bottom) + 4px);
+  left: var(--mf-left); right: calc(var(--mf-right) + 58px); max-width: none; transform: none;
+  z-index: 520; pointer-events: none;
+}
 body.mobile-flow #sample-data-badge {
   top: auto; bottom: var(--mf-bottom); left: var(--mf-left); transform: none;
   font-size: 16px; line-height: 1.3; color: #5b1670; z-index: 30;

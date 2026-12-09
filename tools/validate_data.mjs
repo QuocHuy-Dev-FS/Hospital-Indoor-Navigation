@@ -185,6 +185,22 @@ if (adj.has(entryNode)) {
   ok(`Accessible rooms: ${wcReach} có đường xe lăn, ${wcNoReach} không có`);
 }
 
+// ─── Dữ liệu còn là prototype / giả định (chỉ cảnh báo, KHÔNG làm thất bại validate) ───
+console.log('\n9. Dữ liệu bản đồ/beacon có phải dữ liệu thật chưa…');
+{
+  const ver = String(manifest?.version ?? '');
+  const note = String(manifest?.note ?? '');
+  if (/prototype/i.test(ver) || /prototype|giả định/i.test(note)) {
+    warn(`Dữ liệu bản đồ/beacon chưa phải dữ liệu thật: manifest còn là bản prototype/giả định (version "${ver}", ghi chú: "${note}").`);
+  }
+  const simulated = beacons.filter(b => String(b.uuid ?? '').toUpperCase() === 'SIMULATED').length;
+  const planned = beacons.filter(b => b.status === 'planned').length;
+  const installed = beacons.filter(b => b.status === 'installed').length;
+  if (simulated > 0 || planned > 0) {
+    warn(`Dữ liệu bản đồ/beacon chưa phải dữ liệu thật: ${simulated}/${beacons.length} beacon có uuid SIMULATED, ${planned}/${beacons.length} beacon ở trạng thái planned (chưa lắp: installed = ${installed}).`);
+  }
+}
+
 // ─── Summary ──────────────────────────────────────────────────────────────────
 console.log('\n=== Kết quả ===');
 console.log(`  Lỗi:     ${errors}`);

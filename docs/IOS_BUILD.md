@@ -2,7 +2,7 @@
 
 Tài liệu cho người dùng MacBook. App bọc bản web của dự án bằng **Capacitor 8** và thêm plugin Swift `HinBeacon` để đọc iBeacon qua CoreLocation **khi app đang mở**.
 
-> **Trạng thái:** đây là bản thử (spike). Mã Swift được viết trên Windows nên **chưa biên dịch**; chưa chạy trên iPhone nào. Chỉ coi là đạt khi bảng kiểm tra ở mục 6 đạt trên máy thật. Bản đồ và vị trí phòng vẫn là dữ liệu giả định.
+> **Trạng thái:** đây là bản thử (spike). Mã Swift được viết trên Windows nên **chưa biên dịch** (kể cả phần CoreBluetooth mới thêm để phát hiện Bluetooth tắt); chưa chạy trên iPhone nào. Chỉ coi là đạt khi bảng kiểm tra ở mục 6 đạt trên máy thật. Bản đồ và vị trí phòng vẫn là dữ liệu giả định.
 
 ## 1. Cần có
 
@@ -46,6 +46,11 @@ File `data/beacon-map.local.json` chứa UUID thật nên **không có trên Git
 - Danh sách UUID app sẽ dò được suy ra từ file này. Beacon có UUID không nằm trong file thì app không thấy (iOS bắt buộc biết trước UUID).
 - Đổi file thì phải chạy lại `npm run build:ios` và Run lại trong Xcode.
 
+**Điều kiện về UUID (iOS bắt buộc):**
+- iOS chỉ dò beacon theo **UUID khai báo trước**. Beacon có UUID không có trong file thì app **không thấy** (và nếu có lọt qua cũng bị bỏ qua im lặng, không đếm, không báo lỗi).
+- Beacon phải **đang phát đúng UUID đó**. Beacon ở chế độ **Run in RAM** thì cấu hình **mất khi mất điện hoặc reset** (xem `docs/HARDWARE.md` mục 5), khi đó UUID đang phát không còn là UUID trong file và app sẽ không thấy. Trước khi thử: bật nguồn beacon, nạp cấu hình Run in RAM xong **không** rút nguồn, rồi mới mở app. Không tự Burn/Program để thử (chỉ chủ dự án làm, theo văn bản chốt cấu hình).
+- File thiếu, rỗng hoặc không có khóa đúng dạng `<uuid>-<major>-<minor>`: app báo bằng tiếng Việt ("không có bản đồ beacon" hoặc "không có khóa hợp lệ"), không bị treo hay đóng đột ngột.
+
 ## 4. Build
 
 Chạy trong thư mục repo:
@@ -75,11 +80,17 @@ Tùy chọn: tắt gửi số liệu sử dụng của Capacitor CLI bằng `npx
 5. Cắm iPhone bằng cáp. Trên iPhone bấm **Tin cậy** (Trust) máy tính này và nhập mật mã nếu được hỏi. Trong Xcode chọn iPhone làm thiết bị chạy (không dùng Simulator: Simulator không dò được beacon).
 6. Trên iPhone bật **Cài đặt → Quyền riêng tư & Bảo mật → Chế độ nhà phát triển** (Developer Mode), máy sẽ khởi động lại.
 7. Bấm **Run**. Nếu iPhone báo nhà phát triển chưa được tin cậy: **Cài đặt → Cài đặt chung → VPN & Quản lý thiết bị** → tin cậy tài khoản của bạn.
-8. Trong app, khi được hỏi quyền vị trí chọn **Khi dùng ứng dụng** và giữ **Vị trí chính xác** bật. Bật Bluetooth.
+8. Trong app, khi được hỏi quyền vị trí chọn **Khi dùng ứng dụng** và giữ **Vị trí chính xác** bật. Bật Bluetooth. Lần đầu iPhone có thể hỏi thêm quyền **Bluetooth**: app chỉ dùng để biết Bluetooth đang bật hay tắt (không quét, không kết nối thiết bị Bluetooth nào), nên chọn **Cho phép**. Từ chối quyền Bluetooth thì app không báo được "Bluetooth tắt" nhưng vẫn dò beacon bình thường nếu Bluetooth đang bật.
 
 Đã lỡ từ chối hoặc tắt Vị trí chính xác: **Cài đặt → Quyền riêng tư & Bảo mật → Dịch vụ định vị → Quân y 7A – Dẫn đường**. Tắt Vị trí chính xác thì iOS không cho dò beacon.
 
-Màn chẩn đoán: ở màn bản đồ, bấm nút nổi **Chẩn đoán beacon** (hoặc liên kết quét beacon ở bảng bên trên màn rộng). Màn này tự quét khi mở và hiện số beacon thấy, khóa, RSSI, thời điểm mẫu cuối. Khóa có chứa UUID thật: **không chia sẻ ảnh chụp màn hình** ra ngoài nhóm dự án.
+Màn chẩn đoán: ở màn bản đồ, bấm nút nổi **Chẩn đoán beacon** (hoặc liên kết quét beacon ở bảng bên trên màn rộng). Màn này tự quét khi mở và hiện:
+- số beacon đã thấy (chỉ beacon thuộc UUID đã khai báo) và số đang nhận;
+- mỗi beacon: khóa **đã che** dạng `XXXXXXXX…` + 4 ký tự cuối UUID kèm major-minor, mã phòng trong bản đồ, RSSI, số giây từ mẫu cuối;
+- trạng thái **Mất tín hiệu** cho beacon quá 15 giây không có mẫu (cùng ngưỡng `STALE_MS` của vị trí trong app chính; lưu ý bộ xác định phòng `bench/room-resolver.js` dùng riêng 10 giây, Cần xác nhận có thống nhất hai ngưỡng không);
+- khi chưa thấy beacon: gợi ý kiểm tra Bluetooth, nguồn beacon, quyền Vị trí chính xác, UUID.
+
+Khóa đã che nhưng vẫn là dữ liệu thiết bị: **không chia sẻ ảnh chụp màn hình** ra ngoài nhóm dự án khi chưa xem lại.
 
 ## 6. Bảng kiểm tra trên máy thật
 
@@ -96,7 +107,22 @@ Màn chẩn đoán: ở màn bản đồ, bấm nút nổi **Chẩn đoán beaco
 | 9 | Đưa app ra nền rồi mở lại | Tiếp tục thấy beacon | |
 | 10 | Chuyển qua lại giữa màn bản đồ và màn Chẩn đoán vài lần | Cả hai màn vẫn nhận beacon | |
 | 11 | Nút xoay theo hướng và PDR (nếu thử) | Chưa kiểm tra trong app (Cần xác nhận) | |
-| 12 | Tắt rồi bật lại Bluetooth khi app đang mở | Dò lại được. Nếu không: ghi lại thông báo hiện ra và có phải mở lại app mới dò được không | |
+| 12 | Tắt rồi bật lại Bluetooth khi app đang mở | Tắt: hiện thông báo "Bluetooth đang tắt…" kèm cách bật. Bật lại: thông báo biến mất và dò lại được. Nếu không: ghi lại thông báo hiện ra và có phải mở lại app mới dò được không | |
+| 13 | Mở app khi Bluetooth đang tắt sẵn | Hiện thông báo "Bluetooth đang tắt…", app không đóng đột ngột; bật Bluetooth thì tự dò | |
+| 14 | Beacon UUID khác UUID trong file bật gần máy | App không báo lỗi và không đếm beacon đó | |
+| 15 | Bấm bật quét, dừng, bật lại nhiều lần; đưa app ra nền rồi mở lại | Không quét trùng, không treo, vẫn nhận beacon | |
+| 16 | Quét liên tục ít nhất 10 phút | Không đóng đột ngột, không treo, vẫn nhận beacon | |
+
+### Tiêu chí hoàn thành (DoD) trên máy thật
+
+Mọi mục dưới đây là **Cần xác nhận** cho tới khi chủ dự án gửi bằng chứng (log build đã che UUID, mô tả màn hình).
+
+| Mã | Nội dung | Trạng thái |
+|---|---|---|
+| M1 | Swift (kể cả CoreBluetooth) biên dịch và chạy trên iPhone thật | Cần xác nhận |
+| M2 | Beacon đúng UUID: app thấy beacon, RSSI đổi theo khoảng cách; tắt nguồn beacon thì "Mất tín hiệu" sau timeout | Cần xác nhận |
+| M3 | Các tình huống quyền (chưa hỏi, từ chối, tắt Vị trí chính xác, Bluetooth tắt) và UUID/bản đồ lỗi: không crash, mỗi tình huống có thông báo tiếng Việt rõ | Cần xác nhận |
+| M4 | Quét liên tục ít nhất 10 phút không crash, không treo (10 phút do chủ dự án chốt 2026-12-09; Cần xác nhận khi chạy thật) | Cần xác nhận |
 
 Gửi lại kết quả kèm: kiểu iPhone, phiên bản iOS, phiên bản Xcode, và nội dung lỗi nếu có (che UUID).
 
@@ -105,9 +131,28 @@ Gửi lại kết quả kèm: kiểu iPhone, phiên bản iOS, phiên bản Xcod
 - Lỗi biên dịch Swift: gửi nguyên văn lỗi trong Xcode cho chủ dự án.
 - `capacitor.config.json` đặt `loggingBehavior: "none"` để dữ liệu beacon không bị in ra console. Khi cần gỡ lỗi có thể đổi tạm thành `"debug"` rồi chạy lại `npm run build:ios`; lúc đó console của Xcode có thể hiện UUID, không chép log ra ngoài và nhớ đổi lại.
 - Màn Chẩn đoán báo bản cài đặt không có bản đồ beacon: chạy lại `npm run build:ios` rồi Run lại.
-- Không thấy beacon nào: kiểm tra Bluetooth, quyền vị trí, Vị trí chính xác, nguồn beacon, UUID trong file có đúng beacon đang dùng không.
+- Không thấy beacon nào: kiểm tra Bluetooth, quyền vị trí, Vị trí chính xác, nguồn beacon, UUID trong file có đúng beacon đang dùng không (xem mục 3: Run in RAM mất cấu hình khi mất nguồn). Màn Chẩn đoán có gợi ý tương ứng.
 
-## 8. Chưa làm
+### Lỗi thường gặp
+
+| Hiện tượng | Nguyên nhân thường gặp | Cách xử lý |
+|---|---|---|
+| "Bluetooth đang tắt nên app không dò được beacon" | Bluetooth tắt (phát hiện qua CoreBluetooth) | Bật Bluetooth trong Cài đặt hoặc Trung tâm điều khiển; app tự dò lại. Chưa xác nhận trên máy thật là có tự dò lại hay phải mở lại app |
+| Không có thông báo Bluetooth tắt dù Bluetooth tắt | Đã từ chối quyền Bluetooth của app | Cài đặt > Quyền riêng tư & Bảo mật > Bluetooth > bật cho app. Hoặc vẫn bật Bluetooth thủ công |
+| Hộp xin quyền **Bluetooth** hiện ra lần đầu | App có `NSBluetoothAlwaysUsageDescription` (chỉ để biết Bluetooth bật/tắt) | Chọn Cho phép. Nội dung giải thích bằng tiếng Việt, app không quét hay kết nối Bluetooth |
+| "Hãy bật Vị trí chính xác" | Tắt Vị trí chính xác | Cài đặt > Quyền riêng tư & Bảo mật > Dịch vụ định vị > app > Vị trí chính xác |
+| "Không có bản đồ beacon" / "không có khóa hợp lệ" | Thiếu `data/beacon-map.local.json` khi build, hoặc file sai dạng | Đặt file đúng chỗ (mục 3), `npm run build:ios`, Run lại |
+| Thấy 0 beacon dù đã bật | UUID beacon khác file, hoặc beacon Run in RAM đã mất cấu hình | Mục 3; chạy `tools/beacon_setup/diagnose_beacons.py` trước |
+| Beacon "Mất tín hiệu" | Quá 15 giây không có mẫu | Kiểm tra nguồn và khoảng cách beacon |
+
+## 8. Bước cho người dùng Mac (tóm tắt)
+
+1. Làm mục 2–5 (lấy mã, đặt file bản đồ, `npm ci`, `npm run build:ios`, `npx cap open ios`, chọn Team, Run).
+2. Nếu Xcode báo lỗi biên dịch Swift (nhiều khả năng ở phần CoreBluetooth vì chưa từng biên dịch): gửi **nguyên văn** lỗi, che mọi UUID, về phiên Claude Code để sửa tối thiểu. Không tự thêm thư viện.
+3. Làm `tools/beacon_setup/diagnose_beacons.py` trước để chắc beacon đang phát đúng UUID, rồi điền bảng mục 6 và DoD M1–M4.
+4. Không Burn/Program beacon để thử.
+
+## 9. Chưa làm
 
 - TestFlight, App Store, xuất `.ipa`.
 - Chạy nền, theo dõi vùng beacon (region monitoring).

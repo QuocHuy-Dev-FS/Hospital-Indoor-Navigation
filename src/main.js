@@ -40,7 +40,7 @@ const params   = new URLSearchParams(location.search);
 const isKiosk  = params.has('kiosk');
 const isDev    = params.has('dev');
 const isDebug  = params.has('debug');
-const isMock   = params.has('mock'); // ?mock=1 — phát chuỗi phòng giả theo tuyến
+const isMock   = import.meta.env.DEV && params.has('mock'); // ?mock=1 — chỉ ở bản dev (npm run dev); bản build không kích hoạt được
 if (isKiosk) document.body.classList.add('kiosk-mode');
 const isForce2D = params.has('force2d');
 const isNative = isNativeApp(); // app iOS (Capacitor); luôn false trên web
@@ -554,7 +554,7 @@ async function _buildScene() {
   }
 
   // Hiện badge MOCK
-  if (isMock) document.getElementById('nav-mock-badge')?.removeAttribute('hidden');
+  if (isMock) _showMockBadge();
 
   // Kích hoạt BLE adapter khi ?beacon=real; app iOS tự bật
   if (isNative || params.get('beacon') === 'real') {
@@ -1415,7 +1415,7 @@ function updatePositionStatus(type, label = '') {
     manual: label || 'Thủ công',
     lost: 'Mất tín hiệu',
     ble: label || 'BLE',
-    bridge: label || 'Vị trí từ máy quét (demo)',
+    bridge: label || 'Vị trí từ máy quét (thử nghiệm)',
   };
   lbl.textContent = (_map[type] ?? label) || type;
 }
@@ -1483,7 +1483,7 @@ async function _startBLEAdapter() {
         showToast('Mất tín hiệu beacon — hãy chọn vị trí thủ công hoặc quét QR mốc gần nhất', 'info');
       }
     });
-    const label = source === 'local' ? 'BLE đang quét… (bản đồ local)' : 'BLE đang quét… (placeholder)';
+    const label = source === 'local' ? 'BLE đang quét… (bản đồ local)' : 'BLE đang quét… (chưa có dữ liệu)';
     showToast(label, 'info');
   } catch (e) {
     console.warn('[BLE] Không khởi động được BLE adapter:', e.message);
@@ -1653,7 +1653,7 @@ async function _connectBridgeSource(codeArg) {
             flyToPositionTilted(new THREE.Vector3(node.x, node.y ?? 0, node.z));
           }
         }
-        setStatus('active', `Vị trí từ máy quét (demo): ${room.name}`);
+        setStatus('active', `Vị trí từ máy quét (thử nghiệm): ${room.name}`);
         if (_navMode) _checkOffRoute();
         quality.requestRender();
       },
@@ -1678,9 +1678,16 @@ async function _connectBridgeSource(codeArg) {
 // ?mock=1 — phát chuỗi phòng giả theo tuyến có thật (sau khi tìm đường)
 
 function _setupMockMode() {
-  // Hiện badge
-  document.getElementById('nav-mock-badge')?.removeAttribute('hidden');
+  _showMockBadge();
   showToast('Chế độ MOCK đang bật', 'info');
+}
+
+// Chữ MOCK chỉ được đặt bằng JS khi isMock (chỉ dev) để bản build không chứa chữ này trong HTML
+function _showMockBadge() {
+  const badge = document.getElementById('nav-mock-badge');
+  if (!badge) return;
+  badge.textContent = 'MOCK';
+  badge.removeAttribute('hidden');
 }
 
 function _startMockPlayback() {
@@ -1723,8 +1730,8 @@ function _onProviderChange(cur) {
   if (cur.lowConfidence) updatePositionStatus('lost');
   else if (cur.isUserChosen) updatePositionStatus('manual', name);
   else if (cur.source === 'ble' || cur.source === 'native') updatePositionStatus('ble', name);
-  else if (cur.source === 'mock') updatePositionStatus('bridge', `MOCK: ${name}`);
-  else updatePositionStatus('bridge', `Vị trí từ máy quét (demo): ${name}`);
+  else if (isMock && cur.source === 'mock') updatePositionStatus('bridge', `MOCK: ${name}`); // chỉ dev
+  else updatePositionStatus('bridge', `Vị trí từ máy quét (thử nghiệm): ${name}`);
   const banner = document.getElementById('signal-lost-banner');
   if (banner) banner.hidden = !cur.lowConfidence;
   quality.requestRender();
@@ -1738,7 +1745,7 @@ function _onProviderChange(cur) {
 const MF_MQ = window.matchMedia('(max-width: 700px)');
 const MF_REDUCE_MQ = window.matchMedia('(prefers-reduced-motion: reduce)');
 const MF_PDR = params.get('pdr') === '1' && !isMock;
-const MF_WALK_DEMO = isMock || (import.meta.env.DEV && !MF_PDR);
+const MF_WALK_DEMO = import.meta.env.DEV && isMock; // chấm tự đi chỉ ở dev và chỉ khi ?mock=1
 const MF_WALK_UI_MS = 250;    // làm mới chữ khoảng cách của chấm demo tối đa ~4 lần/giây
 let _mfInited = false;
 let _mfPrev = STATES.EXPLORE;
@@ -2759,7 +2766,7 @@ function _mfOverlayUpdate() {
     here.classList.toggle('is-low', pdrPoint ? _mfPdr.estimated && (_mfPdr.phase !== 'running' || !!_mfPdr.notice) : !!cur?.lowConfidence);
     let lbl = cur?.isUserChosen ? 'Mốc đã xác nhận' : 'Bạn ở đây';
     if (pdrPoint) lbl = _mfPdr.estimated ? 'Vị trí ước lượng' : 'Mốc đã chọn';
-    else if (wp || cur?.source === 'mock') lbl = 'Bạn ở đây · Vị trí demo';
+    else if (wp || (isMock && cur?.source === 'mock')) lbl = 'Bạn ở đây · Vị trí thử nghiệm';
     const le = here.querySelector('.mf-here-label');
     if (le.textContent !== lbl) le.textContent = lbl;
   }
@@ -3086,8 +3093,8 @@ function _mfWalkRenderButton() {
   const btn = _mf('mf-walk');
   if (!demo || !btn) return;
   const [text, aria] = _mfWalk.state.done ? ['Đi lại', 'Đi lại từ điểm xuất phát']
-    : _mfWalk.running ? ['Tạm dừng', 'Tạm dừng di chuyển demo']
-      : ['Tiếp tục', 'Tiếp tục di chuyển demo'];
+    : _mfWalk.running ? ['Tạm dừng', 'Tạm dừng di chuyển thử nghiệm']
+      : ['Tiếp tục', 'Tiếp tục di chuyển thử nghiệm'];
   if (btn.textContent !== text) btn.textContent = text;
   btn.setAttribute('aria-label', aria);
 }

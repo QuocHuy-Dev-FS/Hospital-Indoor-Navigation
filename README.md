@@ -158,7 +158,7 @@ Luồng "Khám phá bản đồ 3D" kiểu Google Maps (S0 khám phá, S1 tìm k
 3. Luồng chỉ bật khi màn hình rộng tối đa 700 px, và không bật khi kiosk, `?force2d`, `?model=glb`.
 
 Giới hạn:
-- GPS và Web Bluetooth cần HTTPS nên không chạy qua `http://<IP>`. Dùng chọn vị trí thủ công, `?from=<roomId>` hoặc bridge demo (trong bộ chọn điểm xuất phát).
+- GPS và Web Bluetooth cần HTTPS nên không chạy qua `http://<IP>`. Dùng chọn vị trí thủ công, `?from=<roomId>` hoặc cầu nối máy quét BLE (thử nghiệm, trong bộ chọn điểm xuất phát).
 - Geofence hiện ở trạng thái "chưa cấu hình" (`data/geofence.json`), nên ứng dụng không hỏi GPS.
 - Cần HTTPS khi dev (la bàn, PDR): dùng `npm run dev:https`, xem mục "Truy cập từ điện thoại khi dev".
 - Vị trí người dùng chỉ nằm trong bộ nhớ trang, không lưu, không gửi, không đưa vào URL.
@@ -170,7 +170,7 @@ Chạy `npm run build` rồi `npm run preview` để thử bản production. Khi
 1. Chạy `node tools/gen_qr_links.mjs https://<hostname>` để tạo danh sách URL tại `tools/out/qr_links.html`. Tạo QR từ các link `/?at=<roomId>` của mốc được phép công khai ở ba tầng hiển thị (`F1`–`F3`). Đặt mỗi QR tại đúng mốc tương ứng khi thử thực địa.
 2. Trên iPhone, dùng Camera hoặc Code Scanner để mở QR. Kiểm tra bản đồ 3D mở đúng tầng, chấm hiện **Mốc đã xác nhận** và phòng đó được điền làm điểm xuất phát khi chọn điểm đến. Khi link sai hoặc dùng bản đồ 2D, hãy chọn điểm xuất phát thủ công.
 3. Thử riêng khi mở từ Home Screen. Trong Safari, chọn **Add to Home Screen** và bật **Open as Web App** nếu iOS hiển thị tùy chọn này. Khi mở qua biểu tượng, chọn **Khám phá bản đồ 3D** → **Vị trí của tôi**, rồi tìm tên hoặc mã mốc. Camera có thể mở link QR trong Safari ở phiên riêng. Trên iOS trước 26, biểu tượng có thể mở Safari.
-4. Khi dẫn đường, chọn **Đặt lại điểm đứng** để xác nhận mốc mới và tính lại tuyến. Chấm giữ ở mốc đã xác nhận và chỉ báo đến nơi sau khi chọn mốc đích. Dùng `?mock=1` trên bản production nếu muốn thử hoạt ảnh demo.
+4. Khi dẫn đường, chọn **Đặt lại điểm đứng** để xác nhận mốc mới và tính lại tuyến. Chấm giữ ở mốc đã xác nhận và chỉ báo đến nơi sau khi chọn mốc đích. `?mock=1` (chấm tự đi để thử) chỉ dùng được khi chạy `npm run dev`; bản build (`npm run build`, `build:ios`) không kích hoạt được.
 
 QR chứa mã mốc tĩnh. Việc chọn mốc trong ứng dụng chỉ cập nhật phiên đang mở. Bản thử nghiệm dùng dữ liệu mẫu và chưa đo vị trí khi người dùng đi bộ.
 

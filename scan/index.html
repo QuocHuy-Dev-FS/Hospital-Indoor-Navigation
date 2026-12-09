@@ -89,7 +89,7 @@
     <p>Số beacon đã thấy: <strong id="diag-count">0</strong></p>
     <p>Mẫu cuối: <span id="diag-last">chưa có</span></p>
     <ul id="diag-list"></ul>
-    <p style="color:var(--clr-muted);">Không thấy beacon: kiểm tra Bluetooth đang bật, beacon đang có nguồn và đã cho phép vị trí chính xác.</p>
+    <p id="diag-hint" style="color:var(--clr-muted);"></p>
   </div>
 
   <!-- ═══ Bridge relay mode (laptop → phone) ══════════════════════════════ -->
@@ -118,8 +118,9 @@
     import { RealSource, detectBluetooth } from '../bench/beacon-source.js';
     import { RoomResolver }                from '../bench/room-resolver.js';
     import { loadBeaconMap }               from '../src/positioning/load_beacon_map.js';
-    import { isNativeApp, NativeSource, uuidsFromBeaconMap, nativeStatusMessage }
+    import { isNativeApp, NativeSource, uuidsFromBeaconMap, nativeStatusMessage, beaconMapProblem }
                                            from '../src/positioning/native_beacon_source.js';
+    import { summarizeSeen, diagHint }     from '../src/positioning/beacon_diag.js';
     import { DEFAULT_PARAMS }              from '../bench/room-resolver.js';
 
     const btnScan = document.getElementById('btn-scan');
@@ -135,6 +136,8 @@
     const isNative = isNativeApp();
     const seen = new Map(); // beaconKey → { rssi, timestamp }; chỉ trong RAM
     let lastSampleAt = 0;
+    let diagUuids = [];            // UUID đã khai báo; mẫu của UUID khác không được đếm
+    const diagRooms = new Map();   // beaconKey → roomId (không nhạy cảm)
 
     // Kiểm tra hỗ trợ trình duyệt
     const { hasBluetooth } = detectBluetooth();
@@ -167,12 +170,18 @@
       statusEl.textContent = 'Đang tải bản đồ beacon…';
 
       beaconMap = await loadScanBeaconMap();
-      if (beaconMap.length === 0) {
-        setError(isNative
-          ? 'Bản cài đặt này không có bản đồ beacon. Cần build lại bằng "npm run build:ios".'
-          : 'Chưa có dữ liệu beacon (placeholder). Cập nhật data/beacon-map.json sau khi có Run in RAM.');
+      const problem = isNative
+        ? beaconMapProblem(beaconMap)
+        : (beaconMap.length === 0 ? 'Chưa có dữ liệu beacon. Cập nhật data/beacon-map.json sau khi có Run in RAM.' : null);
+      if (problem) {
+        setError(problem);
         btnScan.disabled = false;
         return;
+      }
+      if (isNative) {
+        diagUuids = uuidsFromBeaconMap(beaconMap);
+        diagRooms.clear();
+        for (const entry of beaconMap) if (entry?.beaconKey) diagRooms.set(entry.beaconKey.toLowerCase(), entry.roomId ?? null);
       }
       resolver = new RoomResolver(beaconMap);
 
@@ -184,7 +193,7 @@
         statusEl.textContent = '🔵 Đang quét BLE…';
         btnStop.style.display = 'block';
       } catch (e) {
-        setError(e.message ?? String(e));
+        setError(String(e.message ?? e).replace(/^[A-Z_]+: /, '')); // bỏ mã lỗi nội bộ
         btnScan.disabled = false;
         if (isNative) realSrc?.stop(); // gỡ listener đã đăng ký dở
         realSrc = null;
@@ -199,6 +208,7 @@
       clearTimeout(resolveTimer);
       resolveTimer = null;
       lastSampleAt = 0;
+      seen.clear();
       btnScan.disabled = false;
       btnStop.style.display = 'none';
       statusEl.textContent = 'Đã dừng quét.';
@@ -262,19 +272,23 @@
     }
 
     function renderDiag() {
-      document.getElementById('diag-count').textContent = String(seen.size);
-      const items = [...seen].sort((a, b) => b[1].rssi - a[1].rssi).map(([key, sample]) => {
+      const summary = summarizeSeen(seen, diagUuids, Date.now(), diagRooms);
+      document.getElementById('diag-count').textContent = `${summary.count} (đang nhận ${summary.active})`;
+      const items = summary.items.map((item) => {
         const li = document.createElement('li');
-        li.append(diagPart('diag-key', key), ' · ', diagPart('diag-value', `RSSI ${sample.rssi} dBm`),
-          ' · ', diagPart('diag-value', ago(sample.timestamp)));
+        const parts = [diagPart('diag-key', item.label)];
+        if (item.roomId) parts.push(' · ', diagPart('diag-value', item.roomId));
+        parts.push(' · ', diagPart('diag-value', `RSSI ${item.rssi} dBm`),
+          ' · ', diagPart('diag-value', item.lost ? `Mất tín hiệu (${item.ageSec} giây trước)` : `${item.ageSec} giây trước`));
+        li.append(...parts);
         return li;
       });
       document.getElementById('diag-list').replaceChildren(...items);
-      const newest = Math.max(0, ...[...seen.values()].map((s) => s.timestamp));
-      if (newest) {
+      if (summary.lastTimestamp) {
         document.getElementById('diag-last').textContent =
-          `${new Date(newest).toLocaleTimeString('vi-VN')} (${ago(newest)})`;
+          `${new Date(summary.lastTimestamp).toLocaleTimeString('vi-VN')} (${ago(summary.lastTimestamp)})`;
       }
+      document.getElementById('diag-hint').textContent = diagHint(summary) ?? '';
     }
 
     function diagPart(className, text) {

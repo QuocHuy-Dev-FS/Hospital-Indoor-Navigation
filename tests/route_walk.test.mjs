@@ -312,6 +312,13 @@ describe('S3 chấm demo — kiểm tra tĩnh src/main.js và index.html', () =>
     assert.match(SRC, /function _startMockPlayback\(/);
   });
 
+  test('chế độ thử (?mock=1, chấm tự đi) chỉ ở dev: isMock và MF_WALK_DEMO đều gắn import.meta.env.DEV', () => {
+    assert.match(SRC, /const isMock\s*=\s*import\.meta\.env\.DEV && params\.has\('mock'\)/);
+    assert.match(SRC, /const MF_WALK_DEMO = import\.meta\.env\.DEV && isMock;/);
+    assert.doesNotMatch(HTML, /<div id="nav-mock-badge"[^>]*>\s*MOCK/, 'chữ MOCK chỉ được đặt bằng JS khi isMock');
+    assert.doesNotMatch(HTML, /\(demo\)|di chuyển demo|Vị trí demo/, 'không còn nhãn demo hiển thị trong index.html');
+  });
+
   test('reset/rời S3: _mfResetStand khởi tạo lại walker TRƯỚC setManual; exitNavMode xóa walker', () => {
     const reset = fnBody('_mfResetStand');
     assert.ok(reset.indexOf('_mfWalkInit()') >= 0);

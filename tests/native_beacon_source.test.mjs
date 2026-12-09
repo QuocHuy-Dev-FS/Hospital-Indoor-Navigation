@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import test, { mock } from 'node:test';
 
 import {
-  NativeSource, nativeStatusMessage, toAdvertisement, uuidsFromBeaconMap,
+  beaconMapProblem, NativeSource, nativeStatusMessage, toAdvertisement, uuidsFromBeaconMap,
 } from '../src/positioning/native_beacon_source.js';
 import * as adapter from '../src/positioning/ble_adapter.js';
 import { createPositionProvider, STALE_MS } from '../src/positioning/position_provider.js';
@@ -117,6 +117,123 @@ test('unavailable: bảo kiểm tra Bluetooth và mở lại app trước, rồi
     nativeStatusMessage({ state: 'unavailable' }),
     /Bluetooth.*mở lại app.*có thể thiết bị này không hỗ trợ/,
   );
+});
+
+test('bluetoothOff: thông báo tiếng Việt có cách bật lại, không chứa UUID/Major/Minor', () => {
+  const message = nativeStatusMessage({ state: 'bluetoothOff', ranging: false });
+  assert.match(message, /Bluetooth.*tắt/);
+  assert.match(message, /Cài đặt > Bluetooth/);
+  assert.ok(!message.includes(UUID));
+  assert.equal(nativeStatusMessage({ state: 'ready', ranging: true }), null); // bật lại thì thông báo biến mất
+});
+
+test('mỗi trạng thái quyền/Bluetooth có đúng một thông báo tiếng Việt, khác nhau', () => {
+  const states = ['prompt', 'denied', 'restricted', 'reducedAccuracy', 'bluetoothOff', 'unavailable', 'error'];
+  const messages = states.map((state) => nativeStatusMessage({ state }));
+  messages.forEach((m, i) => assert.ok(typeof m === 'string' && m.length > 20, states[i]));
+  assert.equal(new Set(messages).size, states.length);
+});
+
+test('UUID rỗng: NO_UUID rõ ràng, không gọi plugin, không crash', async () => {
+  const plugin = mockPlugin();
+  const src = new NativeSource({ uuids: [], plugin, isNative: () => true });
+  await assert.rejects(src.start(() => {}), /NO_UUID.*npm run build:ios/s);
+  await src.stop();
+  assert.deepEqual(plugin.calls.filter((c) => c !== 'stopRanging'), []);
+});
+
+test('bản đồ thiếu, sai định dạng hoặc không có khóa hợp lệ: báo tiếng Việt, không ném lỗi', () => {
+  for (const bad of [undefined, null, [], {}, 'x', 42]) {
+    assert.match(beaconMapProblem(bad), /không có bản đồ beacon/, String(bad));
+  }
+  const noKey = beaconMapProblem([{ beaconKey: 'GIA-TRI-BI-MAT' }, { roomId: 'F1_R001' }, null]);
+  assert.match(noKey, /không có khóa hợp lệ/);
+  assert.ok(!noKey.includes('GIA-TRI-BI-MAT'));
+  assert.equal(beaconMapProblem(MAP), null);
+});
+
+test('start gọi hai lần liên tiếp không đăng ký listener trùng', async () => {
+  const plugin = mockPlugin();
+  const got = [];
+  const src = new NativeSource({ uuids: [UUID], plugin, isNative: () => true });
+  await Promise.all([src.start((e) => got.push(e)), src.start((e) => got.push(e))]);
+  await src.start((e) => got.push(e));
+  assert.equal(plugin.calls.filter((c) => c === 'addListener:beacons').length, 1);
+  assert.equal(plugin.calls.filter((c) => c === 'addListener:status').length, 1);
+  assert.equal(plugin.calls.filter((c) => c === 'startRanging').length, 1);
+  plugin.emit('beacons', { beacons: [beacon()] });
+  assert.equal(got.length, 1, 'một mẫu không được chuyển hai lần');
+});
+
+test('start → stop → start nhiều lần không rò listener, mỗi mẫu chỉ chuyển một lần', async () => {
+  const plugin = mockPlugin();
+  const got = [];
+  const src = new NativeSource({ uuids: [UUID], plugin, isNative: () => true });
+  for (let i = 0; i < 5; i += 1) {
+    await src.start((e) => got.push(e));
+    await src.stop();
+  }
+  assert.equal(plugin.listeners.size, 0);
+  await src.start((e) => got.push(e));
+  assert.equal(plugin.listeners.size, 2);
+  plugin.emit('beacons', { beacons: [beacon()] });
+  assert.equal(got.length, 1);
+  await src.stop();
+  assert.equal(plugin.listeners.size, 0);
+  const adds = plugin.calls.filter((c) => c.startsWith('addListener')).length;
+  const removes = plugin.calls.filter((c) => c.startsWith('remove')).length;
+  assert.equal(adds, removes, 'số listener thêm = số listener gỡ');
+});
+
+test('stop rồi start ngay (không đợi stop): stopRanging cũ không chen vào sau startRanging mới', async () => {
+  const plugin = mockPlugin();
+  const src = new NativeSource({ uuids: [UUID], plugin, isNative: () => true });
+  await src.start(() => {});
+  src.stop(); // không await
+  await src.start(() => {});
+  assert.equal(plugin.calls.at(-1), 'startRanging');
+  assert.equal(plugin.calls.filter((c) => c === 'stopRanging').length, 1);
+  assert.equal(plugin.listeners.size, 2);
+  await src.stop();
+});
+
+test('startRanging lỗi: tự dọn listener, ném lại đúng lỗi, thử lại được', async () => {
+  const plugin = mockPlugin();
+  const failure = new Error('RANGING_FAILED');
+  const start = plugin.startRanging;
+  plugin.startRanging = async () => { throw failure; };
+  const src = new NativeSource({ uuids: [UUID], plugin, isNative: () => true });
+  await assert.rejects(src.start(() => {}), (e) => e === failure);
+  assert.equal(plugin.listeners.size, 0);
+  plugin.startRanging = start;
+  await src.start(() => {});
+  assert.equal(plugin.listeners.size, 2);
+  await src.stop();
+});
+
+test('UUID chưa khai báo bị bỏ qua im lặng, UUID đã khai báo vẫn qua (không phân biệt hoa/thường)', async () => {
+  const plugin = mockPlugin();
+  const got = [];
+  const statuses = [];
+  const src = new NativeSource({ uuids: [UUID], plugin, isNative: () => true, onStatus: (s) => statuses.push(s) });
+  await src.start((e) => got.push(e));
+  statuses.length = 0;
+  const stranger = '00000000-ffff-eeee-dddd-00000000ffff';
+  plugin.emit('beacons', { beacons: [beacon({ uuid: stranger }), beacon({ uuid: undefined }), beacon({ uuid: 7 }), beacon()] });
+  assert.deepEqual(got.map((e) => e.beaconKey), [KEY]);
+  assert.deepEqual(statuses, [], 'không báo lỗi hay trạng thái nào vì UUID lạ');
+});
+
+test('trạng thái bluetoothOff chuyển tới onStatus nguyên vẹn, rồi ready khi bật lại', async () => {
+  const plugin = mockPlugin();
+  const states = [];
+  const src = new NativeSource({ uuids: [UUID], plugin, isNative: () => true, onStatus: (s) => states.push(s) });
+  await src.start(() => {});
+  plugin.emit('status', { state: 'bluetoothOff', ranging: false });
+  plugin.emit('status', { state: 'ready', ranging: true });
+  assert.deepEqual(states.map((s) => s.state), ['prompt', 'bluetoothOff', 'ready']);
+  assert.ok(!JSON.stringify(states).includes(UUID));
+  assert.equal(nativeStatusMessage(states[2]), null);
 });
 
 // ─── Đường native của ble_adapter (đồng hồ giả) ────────────────────────────────
@@ -251,4 +368,28 @@ test('project iOS: plugin có trong Xcode, đăng ký qua MainViewController, kh
   assert.match(plist, /NSLocationWhenInUseUsageDescription/);
   assert.match(plist, /UIApplicationSceneManifest/);
   assert.doesNotMatch(plist, /UIBackgroundModes|UISceneStoryboardFile/);
+});
+
+
+test('Bluetooth: Swift và JS dùng cùng tên trạng thái bluetoothOff; chỉ đọc trạng thái, không quét/kết nối', () => {
+  const read = (rel) => readFileSync(new URL(`../${rel}`, import.meta.url), 'utf8');
+  const swift = read('ios/App/App/HinBeaconPlugin.swift');
+  assert.match(swift, /import CoreBluetooth/);
+  assert.match(swift, /"bluetoothOff"/);
+  assert.match(swift, /centralManagerDidUpdateState/);
+  assert.match(swift, /CBCentralManagerOptionShowPowerAlertKey: false/);
+  assert.doesNotMatch(swift, /scanForPeripherals|\.connect\(|retrievePeripherals|CBCentralManagerOptionRestoreIdentifierKey/);
+  assert.match(read('src/positioning/native_beacon_source.js'), /bluetoothOff:/);
+  const plist = read('ios/App/App/Info.plist');
+  assert.match(plist, /NSBluetoothAlwaysUsageDescription<\/key>\s*<string>[^<]*Bluetooth[^<]*<\/string>/);
+  assert.doesNotMatch(plist, /bluetooth-central|bluetooth-peripheral/);
+});
+
+test('B6: mã quét beacon không ghi console/log và capacitor.config giữ loggingBehavior "none"', () => {
+  const read = (rel) => readFileSync(new URL(`../${rel}`, import.meta.url), 'utf8');
+  for (const file of ['src/positioning/native_beacon_source.js', 'src/positioning/beacon_diag.js']) {
+    assert.doesNotMatch(read(file), /console\.|localStorage|sessionStorage|fetch\(|XMLHttpRequest|sendBeacon/, file);
+  }
+  assert.doesNotMatch(read('ios/App/App/HinBeaconPlugin.swift'), /\bprint\(|NSLog|os_log|Logger\(|debugPrint|dump\(/);
+  assert.equal(JSON.parse(read('capacitor.config.json')).loggingBehavior, 'none');
 });

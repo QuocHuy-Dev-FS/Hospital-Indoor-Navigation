@@ -1,5 +1,14 @@
 # HANDOVER
 
+## Thử nghiệm + iOS quét ổn định (2026-12-09, CP-THU-NGHIEM-IOS-ON-DINH)
+
+- Chưa commit (nhánh `feat/spike-capacitor-ios`). Sao lưu `*.bak-2026-12-09-3` / `-4` cạnh file đã sửa.
+- Đã đóng câu hỏi mở số 1 của mục iOS bên dưới: mất tín hiệu khi dẫn đường nay hiện banner và chấm không nhảy về điểm chọn thủ công cũ (nếu có beacon mới hơn). Chưa kiểm bằng mắt bố cục banner ở S3; pill "tin cậy thấp" và banner báo trùng, banner có thể che menu tầng.
+- Swift `HinBeaconPlugin.swift` (CoreBluetooth) CHƯA biên dịch. Chủ dự án làm trên Mac: M1–M4 trong `docs/IOS_BUILD.md` (gồm: iOS có tự nối lại ranging khi Bluetooth bật lại không; quét liên tục 10 phút).
+- Câu hỏi mở: (1) thống nhất ngưỡng mất tín hiệu 15 s (vị trí, Chẩn đoán) với 10 s (`bench/room-resolver.js`)? (2) bổ sung test B3 với mock `stopRanging` trì hoãn để bắt 2 mutation còn sống?
+- `HƯỚNG DẪN SỬ DỤNG.md` ở thư mục gốc dùng để đóng gói gửi người khác: KHÔNG nén cả thư mục (mục 9 của file liệt kê phần phải loại: file beacon `*.local.json`, `allowlist.json`, `ios/App/App/public/`, `*.bak-*`, `.claude/`, `docs/prompts/`, `docs/agent-runs/`…). Nền tảng deploy chính thức: Cần xác nhận.
+- Báo cáo: `docs/agent-runs/2026-12-09-1500-chuyen-thu-nghiem-va-ios-on-dinh.md`.
+
 ## App iPhone đọc beacon (2026-12-09, CP-SPIKE-IOS-BEACON)
 
 - Nhánh `feat/spike-capacitor-ios` tách từ `f7361d4` (commit đã gồm khung X,Y). Chủ dự án cho phép commit và push nhánh này ngày 2026-12-09 (push kèm `00a811c`, `f7361d4`); chưa mở PR, chưa gộp vào `main`.

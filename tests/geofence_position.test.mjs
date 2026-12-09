@@ -99,6 +99,53 @@ test('PositionProvider: rỗng, manual, bridge thắng manual, lost rơi về ma
   assert.equal(p.current().isUserChosen, true);
 });
 
+// Lỗi mất tín hiệu khi dẫn đường (2026-12-09): trước đây bản ghi url/manual CŨ thắng khi beacon MỚI HƠN
+// mất/quá hạn -> chấm nhảy về điểm chọn cũ, isUserChosen=true, lowConfidence=false, banner không bật.
+test('PositionProvider: beacon mới hơn điểm đã chọn rồi mất tín hiệu -> giữ điểm beacon cuối, lowConfidence (không nhảy về điểm cũ)', () => {
+  let t = 1000;
+  const p = createPositionProvider({ now: () => t });
+  p.setManual({ roomId: 'F1_R001', source: 'manual' });
+  t = 2000;
+  p.report({ source: 'native', roomId: 'F1_R002', confidence: 1 });
+  assert.equal(p.current().roomId, 'F1_R002');
+  assert.equal(p.status(), 'beacon');
+
+  // mất tín hiệu kiểu markLost
+  p.markLost('native');
+  let cur = p.current();
+  assert.equal(cur.roomId, 'F1_R002', 'không được nhảy về điểm đã chọn cũ F1_R001');
+  assert.equal(cur.isUserChosen, false);
+  assert.equal(cur.lowConfidence, true, 'banner mất tín hiệu phụ thuộc lowConfidence');
+  assert.equal(p.status(), 'beacon-low');
+  assert.equal(p.isReliable(), false);
+
+  // báo lại beacon rồi để quá hạn (không có markLost)
+  t = 3000;
+  p.report({ source: 'native', roomId: 'F1_R003', confidence: 1 });
+  assert.equal(p.status(), 'beacon');
+  t = 3000 + STALE_MS + 1;
+  p.refresh();
+  cur = p.current();
+  assert.equal(cur.roomId, 'F1_R003');
+  assert.equal(cur.lowConfidence, true);
+  assert.equal(cur.isUserChosen, false);
+});
+
+test('PositionProvider: người dùng chọn SAU beacon thì lựa chọn của họ thắng (cả khi beacon đã mất)', () => {
+  let t = 1000;
+  const p = createPositionProvider({ now: () => t });
+  p.report({ source: 'ble', roomId: 'F1_R002', confidence: 1 });
+  p.markLost('ble');
+  assert.equal(p.status(), 'beacon-low');
+  t = 2000;
+  p.setManual({ roomId: 'F1_R005', source: 'manual' });
+  const cur = p.current();
+  assert.equal(cur.roomId, 'F1_R005');
+  assert.equal(cur.isUserChosen, true);
+  assert.equal(cur.lowConfidence, false);
+  assert.equal(p.status(), 'manual');
+});
+
 test('PositionProvider: chỉ beacon rồi lost -> lowConfidence, không reliable', () => {
   const p = createPositionProvider({ now: () => 1000 });
   p.report({ source: 'ble', roomId: 'F1_R003', confidence: 1 });

@@ -127,7 +127,7 @@
           <a class="beacon-link" href="/bench/index.html" target="_blank" rel="noopener"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m10 3 6 5-6 5 6 5-6 3V3m-4 5 10 10M6 16 16 8"/></svg> Kiểm thử beacon <span aria-hidden="true">↗</span></a>
           <a id="btn-scan-ble" class="beacon-link" href="/scan/" style="display:none"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M6.3 6.3a8 8 0 0 0 0 11.4m11.4 0a8 8 0 0 0 0-11.4M3.5 3.5a12 12 0 0 0 0 17M20.5 20.5a12 12 0 0 0 0-17"/></svg> Quét beacon (thử nghiệm)</a>
           <details class="bridge-section">
-            <summary>Cầu nối máy quét BLE (demo)</summary>
+            <summary>Cầu nối máy quét BLE (thử nghiệm)</summary>
             <p class="muted-note">Mở <a href="/scan/" target="_blank" rel="noopener">/scan/</a> trên laptop, nhập mã 6 số hiện ở đó.</p>
             <div class="bridge-code-row">
               <input id="bridge-code-input" type="text" placeholder="123456" maxlength="6" inputmode="numeric" aria-label="Mã ghép cặp" class="bridge-code-input">
@@ -198,12 +198,12 @@
             <div class="nav-arrived-text">Bạn đã đến nơi!</div>
             <button id="btn-nav-new-route" class="nav-action-btn">Tìm đường mới</button>
           </div>
-          <div id="nav-mock-badge" hidden>MOCK</div>
+          <div id="nav-mock-badge" hidden></div>
         </div>
       </main>
     </div>
 
-    <!-- ═══ Giấy khám / lịch trình khám (bản thử nghiệm, dữ liệu demo) ═══ -->
+    <!-- ═══ Giấy khám / lịch trình khám (bản thử nghiệm, dữ liệu mẫu) ═══ -->
     <div id="visit-root"></div>
 
     <!-- ═══ Luồng di động "Khám phá bản đồ 3D" (chỉ hiện khi body.mobile-flow) ═══ -->
@@ -215,7 +215,7 @@
         <path id="mf-route-casing" class="mf-rt-casing"/>
         <path id="mf-route-line" class="mf-rt-line"/>
       </svg>
-      <div id="mf-here" class="mf-here" aria-hidden="true" hidden><span class="mf-here-beam" hidden><svg viewBox="-34 -78 68 78" width="68" height="78" focusable="false"><defs><linearGradient id="mf-beam-fill" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="-78"><stop offset="0" stop-opacity="0.85"/><stop offset="0.5" stop-opacity="0.5"/><stop offset="1" stop-opacity="0"/></linearGradient></defs><path d="M-9 0 L-33 -78 L33 -78 L9 0 Z" fill="url(#mf-beam-fill)"/></svg></span><span class="mf-here-acc"></span><span class="mf-here-dot"></span><span class="mf-here-label">Bạn ở đây · Vị trí demo</span></div>
+      <div id="mf-here" class="mf-here" aria-hidden="true" hidden><span class="mf-here-beam" hidden><svg viewBox="-34 -78 68 78" width="68" height="78" focusable="false"><defs><linearGradient id="mf-beam-fill" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="-78"><stop offset="0" stop-opacity="0.85"/><stop offset="0.5" stop-opacity="0.5"/><stop offset="1" stop-opacity="0"/></linearGradient></defs><path d="M-9 0 L-33 -78 L33 -78 L9 0 Z" fill="url(#mf-beam-fill)"/></svg></span><span class="mf-here-acc"></span><span class="mf-here-dot"></span><span class="mf-here-label">Bạn ở đây · Vị trí thử nghiệm</span></div>
       <div id="mf-pin" class="mf-pin" aria-hidden="true" hidden><svg viewBox="0 0 32 44" width="32" height="44" focusable="false"><path d="M16 1C8 1 2 7.2 2 15c0 10.5 14 28 14 28s14-17.5 14-28C30 7.2 24 1 16 1z" fill="#d93025" stroke="#ffffff" stroke-width="2.5"/><circle cx="16" cy="15" r="5.5" fill="#ffffff"/></svg></div>
 
       <div id="mf-top">
@@ -318,7 +318,7 @@
         <ul id="mf-start-results" aria-label="Danh sách mốc và phòng"></ul>
         <p id="mf-start-empty" role="status" hidden>Không tìm thấy phòng phù hợp. Thử tên khác hoặc mã phòng (ví dụ F1_R001).</p>
         <details class="mf-bridge">
-          <summary>Nhận vị trí từ máy quét (demo)</summary>
+          <summary>Nhận vị trí từ máy quét (thử nghiệm)</summary>
           <p>Mở /scan/ trên laptop, nhập mã 4–6 số hiện ở đó.</p>
           <div class="mf-bridge-row">
             <input id="mf-bridge-code" type="text" inputmode="numeric" maxlength="6" placeholder="123456" aria-label="Mã ghép cặp">
@@ -341,7 +341,7 @@
       <div id="mf-nav-bottom" hidden>
         <p id="mf-nav-dest" class="mf-nav-dest"></p>
         <div class="mf-nav-actions">
-          <button id="mf-walk" type="button" class="mf-btn-secondary" aria-label="Tạm dừng di chuyển demo" hidden>Tạm dừng</button>
+          <button id="mf-walk" type="button" class="mf-btn-secondary" aria-label="Tạm dừng di chuyển thử nghiệm" hidden>Tạm dừng</button>
           <button id="mf-recenter" type="button" class="mf-btn-secondary" hidden>Về vị trí của tôi</button>
           <button id="mf-reset-pos" type="button" class="mf-btn-secondary" hidden>Đặt lại điểm đứng</button>
           <button id="mf-pdr-stop-nav" type="button" class="mf-btn-secondary" hidden>Dừng theo dõi bước chân</button>

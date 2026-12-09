@@ -1,5 +1,5 @@
 /**
- * visitUI.js — Giao diện "Giấy khám" (bản thử nghiệm, dữ liệu demo).
+ * visitUI.js — Giao diện "Giấy khám" (bản thử nghiệm, dữ liệu mẫu).
  * Không import main.js: mọi phụ thuộc truyền qua initVisitUI(deps).
  * Mã giấy khám chỉ giữ trong bộ nhớ; không lưu trữ, không đưa vào URL/nhật ký.
  */
@@ -70,7 +70,7 @@ export function initVisitUI(deps) {
   }
 
   function trialNote() {
-    return el('p', { class: 'visit-note' }, 'Bản thử nghiệm: dữ liệu demo, mã DEMO-xxxx. Chưa kết nối hệ thống bệnh viện. Mã chỉ giữ trong bộ nhớ, không lưu lại.');
+    return el('p', { class: 'visit-note' }, 'Thử nghiệm: dữ liệu mẫu, mã DEMO-xxxx. Chưa kết nối hệ thống bệnh viện. Mã chỉ giữ trong bộ nhớ, không lưu lại.');
   }
 
   function renderCodeForm(message = '') {

@@ -1,5 +1,16 @@
 # PROJECT_STATUS
 
+## CP-THU-NGHIEM-IOS-ON-DINH (2026-12-09) — Chuyển demo sang "thử nghiệm" + app iOS quét ổn định (Phần W)
+
+**Kết quả: Một phần. Đạt DoD trên Windows cho cả hai prompt; Swift/CoreBluetooth CHƯA biên dịch, CHƯA thử iPhone (M1–M4 "Cần xác nhận"). Phase giữ nguyên "Chuẩn bị → chờ Phase 0". Nhánh `feat/spike-capacitor-ios`, CHƯA commit.**
+
+- Prompt 1: `?mock=1`, chấm tự đi, huy hiệu MOCK chỉ ở bản dev; nhãn "demo" → "Thử nghiệm"; `validate` cảnh báo khi dữ liệu còn prototype/SIMULATED/planned; sửa lỗi mất tín hiệu không báo (`compute()` bước 2 trong `position_provider.js` + rule CSS ẩn banner ở S3).
+- Prompt 2 (Phần W): phát hiện Bluetooth tắt (CoreBluetooth, chỉ đọc trạng thái), `native_beacon_source.js` bền hơn, màn Chẩn đoán che UUID (`src/positioning/beacon_diag.js`), `Info.plist`, `docs/IOS_BUILD.md` (bảng kiểm 12–16, M1–M4).
+- File mới: `HƯỚNG DẪN SỬ DỤNG.md` (cài đặt, cấu hình, deploy, danh sách không đóng gói).
+- Kiểm chứng (chạy thật 2026-12-09): `npm test` 297/297; `npm run build` đạt (verifier); `npm run validate` 0 lỗi, 3 cảnh báo (1 cũ về liên thông đồ thị, 2 mới về dữ liệu prototype); verifier ĐẠT cả hai prompt; rà diff không có mục Chặn.
+- Còn lại: Swift chưa biên dịch; banner S3 chưa kiểm bằng mắt; 2 ngưỡng mất tín hiệu (15 s vs 10 s); pill `#mf-lowconf` và banner báo trùng ở S3; 2 mutation test B3 còn sống sót.
+- Báo cáo: `docs/agent-runs/2026-12-09-1500-chuyen-thu-nghiem-va-ios-on-dinh.md`.
+
 ## CP-SPIKE-IOS-BEACON (2026-12-09) — App iPhone (Capacitor 8) đọc beacon
 
 **Kết quả: Một phần. Đạt DoD 1–6 trên Windows. Mã Swift CHƯA biên dịch, CHƯA thử trên iPhone (DoD 7). Phase giữ nguyên "Chuẩn bị". Nhánh `feat/spike-capacitor-ios` (commit và push theo phép của chủ dự án ngày 2026-12-09; chưa gộp vào `main`).**
